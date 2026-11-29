@@ -1539,6 +1539,8 @@
   // 서버가 알려 주는 모델 이름(한국어)의 영어 이름
   // 모델 이름 (사용자 요청 2026-10-21): 사이트에 올라간 최고 모델은 QueryBot the Best, 예전 모델은 단계 번호로
   const MODEL_NAME = {};
+  const OWNER_MODEL_KEYS = new Set(["runpod", "nemotron", "mistral"]);
+  const previewModel = (key) => key === "nemotron" || key === "mistral";
   const REMOVED_MODELS = new Set(["latest", "stage3", "v1"]);
   // 서버가 잠들어 있고 기억한 목록도 없을 때(처음 온 폰 등) 보여 줄 기본 목록. 서버 목록이 오면 그걸로 바뀐다 (2026-11-09)
   // 똑똑한 모델(앞 대화·기억·지침·생각·도구를 쓰는 것): Gemma 4, GPT-OSS 120B(Groq, 2026-11-11)
@@ -3395,7 +3397,9 @@
 
   // 모델 고르기: 기본 select는 숨겨 두고(값·change 이벤트는 그대로 씀) 이름 + 설명이 보이는 목록을 띄운다
   const MODEL_DESC = {
-    gemma4: ["구글이 만든 큰 모델(260억). 하루 무료 사용량 안에서 답해요", "Google's large model (26B), within a free daily quota"]
+    gemma4: ["구글이 만든 큰 모델(260억). 하루 무료 사용량 안에서 답해요", "Google's large model (26B), within a free daily quota"],
+    nemotron: ["나만 쓰는 실험 모델 · 이번 질문의 텍스트만 NVIDIA로 전송", "Private preview · sends only this text prompt to NVIDIA"],
+    mistral: ["나만 쓰는 실험 모델 · 이번 질문과 그림 1장만 NVIDIA로 전송", "Private preview · sends only this prompt and one image to NVIDIA"]
   };
   const modelBtn = $("modelBtn"), modelMenu = $("modelMenu");
   function paintModel() {
@@ -3444,7 +3448,7 @@
   function fillModels(list) {
     if (!Array.isArray(list) || !list.length) return;
     // 서버가 잠들어 있을 때도 목록이 바로 보이게 이 브라우저에 기억 (2026-11-09: 폰에서 기본 모델 하나만 보이던 문제)
-    list = list.filter((m) => m.key !== "runpod" && !REMOVED_MODELS.has(m.key));
+    list = list.filter((m) => !OWNER_MODEL_KEYS.has(m.key) && !REMOVED_MODELS.has(m.key));
     if (!list.length) list = DEFAULT_MODELS;
     if (REMOVED_MODELS.has(store.get("model"))) store.set("model", "gemma4");
     if (REMOVED_MODELS.has(store.get("defModel"))) store.set("defModel", "gemma4");
@@ -3469,14 +3473,22 @@
   const ATT_MAX_IMG = 4, ATT_MAX_FILE = 3, ATT_MAX_CHARS = 30000;
   const TEXT_EXT = /\.(txt|md|markdown|csv|tsv|json|xml|ya?ml|log|py|js|mjs|ts|jsx|tsx|html?|css|java|c|cc|cpp|h|hpp|cs|go|rs|kt|swift|rb|php|sh|bat|ps1|sql|ini|toml|srt|vtt|tex)$/i;
   var atts = [];  // {type:"image", name, url} | {type:"file", name, text, pdf}  (var: 모델 표시가 먼저 불러도 오류 없게)
-  const canAttach = () => smart(modelSel.value);  // + 메뉴·생각·위치 (그림·파일 올리기 칸은 Gemma 4만)
+  const canAttach = () => smart(modelSel.value) || modelSel.value === "mistral";
+  const mainFileInput = $("attachFile").accept;
   function paintAttach() {
     const ok = canAttach();
     $("attachBtn").hidden = !ok;
     $("thinkBtn").hidden = true;  // 78차: '생각' 단추 없앰 — 어려운 문제면 모델이 스스로 빠른 생각
-    $("locBtn").hidden = !ok || $("locBtn").getAttribute("aria-pressed") !== "true";  // 위치는 + 메뉴에서 켜고, 켜져 있을 때만 알약(누르면 끔)
+    $("locBtn").hidden = !smart(modelSel.value) || $("locBtn").getAttribute("aria-pressed") !== "true";  // 위치는 + 메뉴에서 켜고, 켜져 있을 때만 알약(누르면 끔)
     $("form").classList.toggle("can-attach", ok);
-    if ($("plusFile")) $("plusFile").hidden = modelSel.value !== "gemma4";
+    const imageOnly = modelSel.value === "mistral";
+    $("plusFile").hidden = modelSel.value !== "gemma4" && !imageOnly;
+    $("plusLoc").hidden = imageOnly;
+    const fileLabel = $("plusFile").querySelector("span");
+    fileLabel.dataset.ko = imageOnly ? "그림 올리기 (1장)" : "사진·파일 올리기";
+    fileLabel.dataset.en = imageOnly ? "Add one image" : "Upload photos or files";
+    fileLabel.textContent = lang() === "en" ? fileLabel.dataset.en : fileLabel.dataset.ko;
+    $("attachFile").accept = imageOnly ? "image/*" : mainFileInput;
     if (!ok && atts && atts.length) atts = [];
     paintAtts();
   }
@@ -3557,14 +3569,16 @@
     return out;
   }
   async function addFiles(list) {
-    if (!canAttach()) { attNote("그림·파일 첨부는 Nova G에서만 할 수 있습니다."); return; }
+    if (!canAttach()) { attNote("이 모델에서는 파일을 첨부할 수 없어요."); return; }
     for (const f of list) {
       try {
         if (/^image\//.test(f.type)) {
+          if (modelSel.value === "mistral" && atts.some((a) => a.type === "image")) { attNote("Mistral Large 4에는 그림 한 장만 보낼 수 있어요."); continue; }
           if (atts.filter((a) => a.type === "image").length >= ATT_MAX_IMG) { attNote("그림은 한 번에 4장까지 올릴 수 있습니다."); continue; }
           if (f.size > 20e6) { attNote("그림이 너무 큽니다 (20MB까지)."); continue; }
           atts.push({ type: "image", name: f.name || "그림", url: await shrinkImage(f) });
         } else {
+          if (modelSel.value === "mistral") { attNote("Mistral Large 4에는 그림만 보낼 수 있어요."); continue; }
           if (atts.filter((a) => a.type === "file").length >= ATT_MAX_FILE) { attNote("파일은 한 번에 3개까지 올릴 수 있습니다."); continue; }
           const pdf = /\.pdf$/i.test(f.name) || f.type === "application/pdf";
           if (!pdf && !TEXT_EXT.test(f.name) && !/^text\//.test(f.type)) { attNote("‘" + f.name + "’은 읽을 수 없는 형식입니다. 그림, PDF, 글자 파일(txt·md·csv·코드 등)만 올릴 수 있습니다."); continue; }
@@ -3598,7 +3612,7 @@
   $("plusLoc").addEventListener("click", () => { closePlus(); $("locBtn").click(); input.focus(); });
   document.addEventListener("click", (e) => { if (!plusMenu.hidden && !e.target.closest("#plusMenu,#attachBtn")) closePlus(); });
   plusMenu.addEventListener("keydown", (e) => {
-    const items = [...plusMenu.querySelectorAll("button")], i = items.indexOf(document.activeElement);
+    const items = [...plusMenu.querySelectorAll("button:not([hidden])")], i = items.indexOf(document.activeElement);
     if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
     else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
     else if (e.key === "Escape") { e.preventDefault(); closePlus(); $("attachBtn").focus(); }
@@ -5006,7 +5020,7 @@
     $("form").classList.add("busy");  // 답 만드는 동안 입력칸 테두리에 그라데이션이 흐른다
     // 이번 질문의 설정 — [다시 시도]는 처음 보낼 때의 설정 그대로
     opts = opts && opts.model ? opts : Object.assign({ model: modelSel.value, think: smart(modelSel.value) && thinkOn, loc: smart(modelSel.value) && locOn && myLoc ? myLoc : null }, opts || {});  // 116차: { hidden } 만 줘도 기본 설정
-    const asked = opts.model;
+    const asked = opts.model, preview = previewModel(asked);
     const convAtAsk = cur;  // 기다리는 사이 다른 대화를 열면 답을 그 대화에 섞지 않으려고
     const ctx = mem.checked ? hist().slice(-2) : [];  // 가르치기('고치기')할 때 같이 저장할 바로 앞 주고받기
     // 앞 대화는 최근 2번 주고받은 것만: 작은 모델은 앞 대화가 길면 헷갈려서 이상한 답을 한다 (2026-10-21)
@@ -5026,19 +5040,22 @@
     const thinking = smart(asked) && (opts.think || (THINK_ASK.test(text) && !THINK_OPINION.test(text)));
     // 답을 받기 전에 페이지를 닫거나 새로 고쳐도 이어 받게: 질문 번호(rid)와 '받는 중'을 이 기기에 바로 저장 (2026-11-11)
     const rid = ((window.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, "") : Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 32);
-    try { localStorage.setItem("qbAi.pending", JSON.stringify({ rid, conv: cur ? cur.id : null, text, att: attMeta(sent), model: asked, think: !!opts.think, branch: opts.branch || null, hidden: !!opts.hidden, at: Date.now() })); } catch (e) {}
+    if (!preview) try { localStorage.setItem("qbAi.pending", JSON.stringify({ rid, conv: cur ? cur.id : null, text, att: attMeta(sent), model: asked, think: !!opts.think, branch: opts.branch || null, hidden: !!opts.hidden, at: Date.now() })); } catch (e) {}
     const tWord = thinking ? thinkWord() : "";
     const wait = addWaiting(null);  // 89차: 늘 '생각 중' + 점 세 개 (초는 세지 않음)
     let tick = 0;
     // 생각하기는 1분 넘게 걸릴 수 있음. 아주 긴 글은 읽는 시간만큼 더 기다림(2천 자에 1초, 최대 +2분)
-    const limit = (asked === "runpod" ? 340000 : thinking ? 200000 : /파일|file|\d+\s*줄/i.test(text) ? 300000 : WAKE_TIMEOUT) + Math.min(120000, Math.round(text.length / 2));  // 84차: 파일 부탁은 긴 파일 이어 쓰기(최대 약 4분)를 기다림
+    const limit = (preview ? 160000 : asked === "runpod" ? 340000 : thinking ? 200000 : /파일|file|\d+\s*줄/i.test(text) ? 300000 : WAKE_TIMEOUT) + Math.min(120000, Math.round(text.length / 2));  // 84차: 파일 부탁은 긴 파일 이어 쓰기(최대 약 4분)를 기다림
     // 5초 넘게 걸리면: 서버가 깨어 있으면 검색·자료 읽는 중, 아니면 잠든 서버를 깨우는 중
     const slow = thinking ? 0 : setTimeout(() => { if (asked !== "runpod" && online === true) return;  // 85차: '검색하거나 자료를 읽는 중' 없앰(서버 깨우는 안내만)
       wait.querySelector(".turn-body").appendChild((asked === "runpod" || online !== true ? wakeNote : plainNote)((asked === "runpod" ? (lang() === "en" ? "Waking your server… about a minute if it was idle." : "내 서버를 깨우는 중이에요. 쉬고 있었으면 1분 안팎 걸려요…") : t(online === true ? "working" : "waking")))); toBottom(); }, 5000);
     let err = null, warn = false;
     const sRun = asked === "runpod" ? store.get("acctS") || "" : "";
     const gdRun = asked === "runpod" && !(sRun && store.get("acctOwner") === "1") ? await gdToken().catch(() => "") : "";
-    const payload = JSON.stringify({ message: text, model: asked, history: before,
+    const payload = JSON.stringify(preview ? { message: text, model: asked, s: store.get("acctS") || "",
+      images: sent.filter((a) => a.type === "image").map((a) => a.url),
+      think: THINK_ASK.test(text) && !THINK_OPINION.test(text)
+    } : { message: text, model: asked, history: before,
       images: sent.filter((a) => a.type === "image").map((a) => a.url),
       files: sent.filter((a) => a.type === "file").map((a) => ({ name: a.name, text: a.text })),
       think: smart(asked) && !!opts.think, memory: smart(asked) ? memList() : [],
@@ -5067,8 +5084,8 @@
     };
     try {
       let r = null;
-      try { r = await postChatLive(payload, limit, stopCtl.signal, onText); } catch (e) { if (e && e.name === "AbortError") throw e; }
-      if (!r || [502, 503, 504].includes(r.status)) {
+      try { r = preview ? await postChat(payload, limit, stopCtl.signal) : await postChatLive(payload, limit, stopCtl.signal, onText); } catch (e) { if (e && e.name === "AbortError") throw e; }
+      if (!preview && (!r || [502, 503, 504].includes(r.status))) {
         // 연결이 끊김 = 서버가 다시 켜지는 중(배포·재시작)일 수 있다 → 알리고, 살아나면 같은 질문을 한 번 더 자동으로
         clearTimeout(slow);
         const body = wait.querySelector(".turn-body");
@@ -5077,9 +5094,10 @@
         if (!r && stopCtl.signal.aborted) throw Object.assign(new Error("stopped"), { name: "AbortError" });
         if (!r) throw new Error("down");
       }
-      if (r.status === 429) { let d = ""; try { d = (await r.json()).detail || ""; } catch (e) {} err = (smart(asked) && d && lang() !== "en") ? d : t("busy"); warn = true; }
+      if (!r) { err = t("fail"); }
+      else if (r.status === 429) { let d = ""; try { d = (await r.json()).detail || ""; } catch (e) {} err = ((preview || smart(asked)) && d && lang() !== "en") ? d : t("busy"); warn = true; }
       else if ([404, 502, 503, 504].includes(r.status)) { err = t("down"); setOnline(false); }
-      else if (r.status === 400) { let d = ""; try { d = (await r.json()).detail; } catch (e) {} err = typeof d === "string" && d && lang() !== "en" ? d : t("fail"); warn = true; }
+      else if (r.status === 400 || (preview && r.status === 403)) { let d = ""; try { d = (await r.json()).detail; } catch (e) {} err = typeof d === "string" && d && lang() !== "en" ? d : t("fail"); warn = true; }
       else if (!r.ok) { err = t("fail"); }
       else {
         const j = await r.json();
@@ -5210,6 +5228,10 @@
     if (stopper && e.submitter === send) { stopper(); return; }  // ■ 멈춤 단추 (Enter로는 멈추지 않음)
     const text = input.value.trim();
     if ((!text && !atts.length) || busy) return;
+    if (modelSel.value === "mistral" && (atts.length > 1 || atts.some((a) => a.type !== "image"))) {
+      attNote(L("Mistral Large 4에는 그림 한 장만 보낼 수 있어요. 다른 첨부를 빼 주세요.", "Mistral Large 4 accepts one image. Remove the other attachments."));
+      return;
+    }
     const sent = atts;
     atts = [];
     paintAtts();
