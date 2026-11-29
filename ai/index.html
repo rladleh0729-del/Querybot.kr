@@ -1545,7 +1545,8 @@
   // 서버가 잠들어 있고 기억한 목록도 없을 때(처음 온 폰 등) 보여 줄 기본 목록. 서버 목록이 오면 그걸로 바뀐다 (2026-11-09)
   // 똑똑한 모델(앞 대화·기억·지침·생각·도구를 쓰는 것): Gemma 4, GPT-OSS 120B(Groq, 2026-11-11)
   function smart(m) { return m === "gemma4" || m === "gptoss" || m === "runpod"; }
-  var ownerModels = [], lastModelList = null;  // 주인 전용 모델(내 RunPod 서버, 2026-11-14) — 서버가 주인 계정을 확인한 뒤에만
+  var ownerModels = [], lastModelList = null;
+  var modelPicked = "";  // 123차: 이 대화에서 사용자가 직접 고른 모델 — 목록을 다시 채워도 이걸 지킴(새 대화·다른 대화를 열면 비움)  // 주인 전용 모델(내 RunPod 서버, 2026-11-14) — 서버가 주인 계정을 확인한 뒤에만
   const DEFAULT_MODELS = [{ key: "gemma4", label: "Nova G" }, { key: "gptoss", label: "GPT-OSS 120B (빠름)" }];
   const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -1794,6 +1795,7 @@
     if (document.body.classList.contains("qa-viewing")) closeViewer();  // 109차
     cur = null;
     setUrlConv(null);
+    modelPicked = "";  // 123차
     const dm = store.get("defModel");  // 설정 > 일반 > 새 대화 기본 모델
     if (dm && dm !== modelSel.value && [...modelSel.options].some((o) => o.value === dm)) { modelSel.value = dm; store.set("model", dm); paintModel(); setQuota(); }
     showHello();
@@ -1807,6 +1809,7 @@
     stopReading();
     const c = cur && cur.id === id ? cur : convs.find((x) => x.id === id);
     if (!c) return;
+    if (cur !== c) modelPicked = "";  // 123차: 다른 대화를 열 때만 비움(같은 대화를 다시 그릴 땐 고른 모델 그대로)
     cur = c;
     setUrlConv(c.id);
     log.innerHTML = "";
@@ -1820,7 +1823,8 @@
       else addAiReply(m.content, meta, m.kind === "taught" ? "taught" : "ai", false, m.sources, m.thought);
     }
     if (!msgs.length) showHello();
-    if (c.model && [...modelSel.options].some((o) => o.value === c.model)) modelSel.value = c.model;
+    const keep = modelPicked || c.model;  // 123차
+    if (keep && [...modelSel.options].some((o) => o.value === keep)) modelSel.value = keep;
     paintModel();
     renderList();
     closeSide();
@@ -3455,7 +3459,7 @@
     lastModelList = list;
     store.set("models", JSON.stringify(list.map((m) => ({ key: m.key, label: m.label }))));
     list = list.concat(ownerModels);
-    const want = (cur && cur.model) || store.get("defModel") || store.get("model") || modelSel.value;
+    const want = modelPicked || (cur && cur.model) || store.get("defModel") || store.get("model") || modelSel.value;  // 123차: 직접 고른 모델이 먼저
     modelSel.innerHTML = "";
     for (const m of list) {
       const o = document.createElement("option");
@@ -5241,6 +5245,7 @@
   });
   // 모델을 바꾸면 다른 모델이 앞 대화를 이어받지 않게 새 대화로 시작한다.
   modelSel.addEventListener("change", () => {
+    modelPicked = modelSel.value;  // 123차
     store.set("model", modelSel.value);
     if (modelSel.value === "runpod") warmOwner();
     setQuota();
