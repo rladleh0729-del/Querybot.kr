@@ -1425,6 +1425,21 @@
   body.qa-page .text .quiz-opt.right{border-color:#1e8a52;background:rgba(30,138,82,.1)}body.qa-page .text .quiz-opt.right .quiz-n{background:#1e8a52;color:#fff}
   body.qa-page .text .quiz-opt.wrong{border-color:#c0392b;background:rgba(192,57,43,.08)}body.qa-page .text .quiz-opt.wrong .quiz-n{background:#c0392b;color:#fff}
   .text .quiz-hint{color:var(--muted);font-size:13px;margin:2px 0 8px}
+  /* ===== 120차: 폰 첫 화면 ===== */
+  @media (max-width:760px){
+    body.qa-page .qa-chat:not(.chatting) .qa-scroll{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;margin:0;overflow:hidden}
+    body.qa-page .qa-chat:not(.chatting) .qa-log{min-height:0;width:100%;margin:0 auto;padding:0 22px}
+    body.qa-page .qa-chat:not(.chatting) .qa-hello{padding:62px 0 0;margin:0 auto}
+    body.qa-page .qa-hero-logo{width:46px;height:46px;margin-bottom:14px}
+    body.qa-page .qa-hello h2.qa-hero{font-size:clamp(21px,6.2vw,25px);line-height:1.35}
+    body.qa-page .qa-hello p.qa-sub{font-size:14px;margin-top:10px;max-width:300px}
+    body.qa-page .qa-chat:not(.chatting) .qa-composer{margin:0!important;padding:6px 12px calc(10px + env(safe-area-inset-bottom))!important;display:flex;flex-direction:column}
+    body.qa-page .qa-chips-slot{order:-1;height:auto;max-width:none;width:100%;margin:0 0 10px}
+    body.qa-page .qa-chips{position:static;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;gap:8px;padding:2px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    body.qa-page .qa-chips::-webkit-scrollbar{display:none}
+    body.qa-page .qa-chip{flex:none;height:36px}
+    body.qa-page .qa-chat:not(.chatting) .qa-usage{display:none}
+  }
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
