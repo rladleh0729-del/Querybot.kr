@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>장기 AI — QueryBot Games</title>
+<link rel="icon" href="/games/janggi/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/games/janggi/apple-touch-icon.png">
+<link rel="canonical" href="https://querybot.kr/games/janggi/">
+<meta name="description" content="설치 없이 브라우저에서 두는 장기. 우리가 만든 장기 엔진이 내 컴퓨터 안에서 초당 수백만 판을 읽어요.">
+<meta property="og:title" content="장기 AI — QueryBot Games"><meta property="og:description" content="브라우저에서 바로 두는 장기 AI"><meta property="og:url" content="https://querybot.kr/games/janggi/"><meta property="og:image" content="https://querybot.kr/games/janggi/thumb.jpg">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:#1d1f24;color:#e8e6e1;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;user-select:none;display:flex;flex-direction:column}
+.top{display:flex;gap:.6rem;padding:14px 22px 0;align-items:center;flex-wrap:wrap}
+.top h1{font-size:21px;margin:0 8px 0 0}
+a.back{color:#cfd3d8;text-decoration:none;background:#2a2d34;border-radius:999px;padding:7px 15px;font-size:14px}
+.wrap{flex:1;min-height:0;display:flex;gap:24px;padding:14px 22px 20px;justify-content:center;align-items:stretch}
+svg#b{background:#d8a868;border-radius:26px;box-shadow:0 6px 20px #0006;flex:none;height:100%;width:auto;aspect-ratio:600/660;max-width:calc(100vw - 420px)}
+.side{width:360px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.card{background:#2a2d34;border-radius:22px;padding:13px 16px;flex:none}
+.card.grow{flex:1;min-height:90px;display:flex;flex-direction:column}
+.ct{color:#9aa0a8;font-size:13px;margin-bottom:7px;display:flex;align-items:center;gap:6px}
+button,select{background:#3a3f4a;color:#eee;border:none;border-radius:999px;padding:9px 14px;font-size:15px;cursor:pointer;font-family:inherit}
+button:hover{background:#4a505d}button.on{background:linear-gradient(#e6bb62,#cf9d3f);color:#222;font-weight:bold}
+button.warn{background:#6b3434}button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.row select{flex:1}
+.seg{display:flex;gap:4px;background:#23262c;border-radius:999px;padding:4px}.seg button{flex:1;padding:7px 4px;background:transparent;font-size:14px}.seg button.on{background:linear-gradient(#e6bb62,#cf9d3f)}
+.btn4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.btn4 button{padding:9px 2px;white-space:nowrap;font-size:14px}
+.pl{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px;border-radius:999px;background:#31353e}.pl+.pl{margin-top:7px}
+.pl.act{box-shadow:inset 0 0 0 2px #d9ad55,0 0 12px #d9ad5533}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:bold 19px Gungsuh,serif;color:#fff;flex:none}
+.av.cho{background:radial-gradient(circle at 35% 30%,#4a9bd6,#164f8c)}.av.han{background:radial-gradient(circle at 35% 30%,#e0574a,#8e1c14)}
+.nm{font-weight:bold;font-size:15px}.sub{color:#9aa0a8;font-size:12px;margin-top:1px}
+.sc{margin-left:auto;border-radius:999px;padding:4px 12px;font-weight:bold;font-size:14px;white-space:nowrap}.sc.cho{background:#2e86c1}.sc.han{background:#c0392b}.sc.lead{box-shadow:0 0 0 2px #ffcf4a}
+#msg{margin-top:9px;text-align:center;font-size:16px;padding:7px 10px;border-radius:999px;background:#23262c;min-height:36px}
+.pct{display:flex;justify-content:space-between;font-size:14px}.pct b{font-size:18px}
+.bar{height:10px;border-radius:999px;background:#c0392b;overflow:hidden;margin-top:5px}.bar>div{height:100%;background:#2e86c1;border-radius:999px;transition:width .4s}
+#info{color:#9aa0a8;font-size:13px;margin-top:8px;line-height:1.6}#info b{color:#f0cf8a}
+.list{overflow:auto;font-size:14px;line-height:1.7;flex:1;min-height:0}
+.mv{display:grid;grid-template-columns:32px 1fr 1fr;gap:4px;margin-bottom:3px}.mv span{padding:0 9px;border-radius:999px}.mv .no{color:#7d838c;text-align:right;padding:0}
+.mv .c{color:#8cc4ef}.mv .h{color:#f29a90}.mv .mine{background:#31353e}.mv .lastm{box-shadow:inset 0 0 0 1.5px #d9ad55}
+.note{color:#7d838c;font-size:12px;line-height:1.5}
+@media (max-width:820px){
+  body{height:auto}.wrap{flex-direction:column;align-items:center;padding:10px}
+  svg#b{width:100%;height:auto;max-width:560px}.side{width:100%;max-width:560px}.card.grow{min-height:160px;max-height:260px}
+}
+</style></head><body>
+<div class="top"><h1>장기 AI</h1><a class="back" href="/games/">← 게임 목록</a></div>
+<div class="wrap">
+<svg id="b" viewBox="0 0 600 660" preserveAspectRatio="xMidYMid meet"></svg>
+<div class="side">
+  <div class="card">
+    <div class="pl" id="plAI"><div class="av" id="avAI">漢</div><div><div class="nm">AI <span class="sub" id="aiSide"></span></div><div class="sub">QueryBot 장기 엔진</div></div><span class="sc" id="scAI"></span></div>
+    <div class="pl" id="plMe"><div class="av" id="avMe">楚</div><div><div class="nm">나 <span class="sub" id="meSide"></span></div><div class="sub" id="meState">대기</div></div><span class="sc" id="scMe"></span></div>
+    <div id="msg">엔진 준비 중…</div>
+  </div>
+  <div class="card">
+    <div class="ct">AI 형세 판단</div>
+    <div class="pct"><span>나 <b id="pMe">50%</b></span><span><b id="pAI">50%</b> AI</span></div>
+    <div class="bar"><div id="wb" style="width:50%"></div></div>
+    <div id="info"></div>
+  </div>
+  <div class="card">
+    <div class="ct">AI 수 읽기 시간</div>
+    <div class="seg" id="lvs"></div>
+  </div>
+  <div class="card btn4">
+    <button onclick="undo()">무르기</button><button onclick="pass()">한 수 쉼</button><button onclick="newGame()">새 대국</button><button class="warn" onclick="resign()">기권</button>
+  </div>
+  <div class="card row">
+    <select id="me" onchange="optChanged()"><option value="1">내가 초 (먼저)</option><option value="-1">내가 한</option></select>
+    <select id="setup" onchange="optChanged()"><option value="0">마상상마</option><option value="1">상마마상</option><option value="2">마상마상</option><option value="3">상마상마</option></select>
+  </div>
+  <div class="card grow"><div class="ct">기보</div>
+    <div class="mv" style="margin:0"><span class="no"></span><span class="note">초</span><span class="note">한</span></div>
+    <div class="list" id="hist"></div>
+    <div class="note" style="margin-top:6px">AI는 서버 없이 이 브라우저 안에서 수를 읽어요(WebAssembly). 외통·같은 판 3번(비김, 연속 장군이면 장군 친 쪽 반칙패)·둘 다 쉼(점수, 한 덤 1.5)으로 끝.</div>
+  </div>
+</div>
+</div>
+<script>
+/* ── 판: 90칸(r*9+f), 초 +1~+7 / 한 -1~-7 (궁 사 상 마 차 포 졸), 수 = from*90+to ── */
+const S=60,OX=60,OY=60,CODES="kabnrcp";
+const NAME={a:"士",b:"象",n:"馬",r:"車",c:"包"};
+const SETUPS=[["n","b","b","n"],["b","n","n","b"],["n","b","n","b"],["b","n","b","n"]];
+const LEVELS=[["0.5초",500],["1초",1000],["3초",3000],["5초",5000]];
+let level=+(localStorage.getItem("jgw_level")||1000);
+const PTS={r:13,c:7,n:5,b:3,a:3,p:2};
+let board=null,side=1,me=1,legal=[],check=0,sel=null,busy=false,over=false,moves=[],boards=[],wins=[],passes=0;
+
+/* 엔진 일꾼 */
+const W=new Worker("worker.js");let wid=0;const wait={};
+W.onmessage=e=>{const f=wait[e.data.id];delete wait[e.data.id];f&&f(e.data)};
+const ask=(cmd,extra)=>new Promise(r=>{const id=++wid;wait[id]=r;W.postMessage({id,cmd,board:Array.from(board),side,...extra})});
+
+function startBoard(si){const b=new Int8Array(90),s=SETUPS[si];
+  const back=["r",s[0],s[1],"a",null,"a",s[2],s[3],"r"];
+  const put=(f,r,ch,cho)=>b[r*9+f]=(cho?1:-1)*(CODES.indexOf(ch)+1);
+  back.forEach((ch,f)=>{if(ch){put(f,0,ch,true);put(f,9,ch,false)}});
+  put(4,1,"k",true);put(4,8,"k",false);
+  for(const f of[1,7]){put(f,2,"c",true);put(f,7,"c",false)}
+  for(const f of[0,2,4,6,8]){put(f,3,"p",true);put(f,6,"p",false)}
+  return b}
+const letter=v=>{const c=CODES[Math.abs(v)-1];return v>0?c.toUpperCase():c};
+const sq=s=>String.fromCharCode(97+s%9)+(Math.floor(s/9)+1);
+const mvName=m=>{const a=Math.floor(m/90),c=m%90;return a===c?"쉼":sq(a)+sq(c)};
+function xy(f,r){const vr=me===1?9-r:r,vf=me===1?f:8-f;return[OX+vf*S,OY+vr*S]}
+
+/* ── 그리기 (PC 앱과 같은 팔각 나무알) ── */
+const DEFS=`<defs><filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="2.2" flood-color="#2b1606" flood-opacity=".45"/></filter>
+<linearGradient id="wEdge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e2b8"/><stop offset=".55" stop-color="#e3bd82"/><stop offset="1" stop-color="#c8955a"/></linearGradient>
+<radialGradient id="wFace" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#fdf1d6"/><stop offset=".6" stop-color="#f1d6a2"/><stop offset="1" stop-color="#e2bb7e"/></radialGradient>
+<linearGradient id="wSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b47c43"/><stop offset="1" stop-color="#7d4f25"/></linearGradient>
+<filter id="bgrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.09" numOctaves="4" seed="11"/><feColorMatrix values="0 0 0 0 .42  0 0 0 0 .24  0 0 0 0 .08  0 0 0 -1.3 .95"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+<radialGradient id="bShade" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#f0c98a"/><stop offset="1" stop-color="#cf9a58"/></radialGradient>
+<radialGradient id="selGlow"><stop offset=".6" stop-color="#ffcf4a" stop-opacity=".9"/><stop offset="1" stop-color="#ffcf4a" stop-opacity="0"/></radialGradient></defs>`;
+function octa(x,y,R){let p="";for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;p+=(x+R*Math.cos(a)).toFixed(1)+","+(y+R*Math.sin(a)).toFixed(1)+" "}return p}
+function pieceSvg(v,x,y,isSel,attr){const cho=v>0,t=CODES[Math.abs(v)-1],R=t==="k"?30:(t==="a"||t==="p")?21:25.5;
+  const label=t==="k"?(cho?"楚":"漢"):t==="p"?(cho?"卒":"兵"):NAME[t],col=cho?"#164f8c":"#b3241b",dark=cho?"#0b2f57":"#6e130d";
+  const fs=R*(t==="k"?1.18:1.12),ty=y+fs*0.36,font=`font-family="HYGungSo-Bold,Gungsuh,'HCR Batang',serif" font-weight="bold"`;
+  return `<g ${attr}>${isSel?`<polygon points="${octa(x,y+1,R+9)}" fill="url(#selGlow)"/>`:""}
+    <polygon points="${octa(x,y+3.5,R)}" fill="url(#wSide)" filter="url(#sh)"/>
+    <polygon points="${octa(x,y,R)}" fill="url(#wEdge)" stroke="${isSel?"#e08a00":"#9a6a36"}" stroke-width="${isSel?2.5:1}"/>
+    <polygon points="${octa(x,y,R*0.84)}" fill="url(#wFace)"/>
+    <polygon points="${octa(x,y,R*0.74)}" fill="none" stroke="${col}" stroke-opacity=".55" stroke-width="1.1"/>
+    <text x="${x}" y="${ty+1.1}" text-anchor="middle" font-size="${fs}" ${font} fill="#fff6dc" opacity=".85">${label}</text>
+    <text x="${x}" y="${ty}" text-anchor="middle" font-size="${fs}" ${font} fill="${col}" stroke="${dark}" stroke-width=".6" paint-order="stroke">${label}</text></g>`}
+let anim=null;
+function draw(){let h=DEFS+`<rect width="600" height="660" fill="url(#bShade)"/><rect width="600" height="660" fill="#000" filter="url(#bgrain)" opacity=".3"/>`;
+  const L=`stroke="#5a3d1e" stroke-width="2"`;
+  for(let r=0;r<10;r++){const[a,y]=xy(0,r),[c]=xy(8,r);h+=`<line x1="${Math.min(a,c)}" y1="${y}" x2="${Math.max(a,c)}" y2="${y}" ${L}/>`}
+  for(let f=0;f<9;f++){const[x,y1]=xy(f,0),[,y2]=xy(f,9);h+=`<line x1="${x}" y1="${Math.min(y1,y2)}" x2="${x}" y2="${Math.max(y1,y2)}" ${L}/>`}
+  for(const r0 of[0,7]){const p=[xy(3,r0),xy(5,r0+2),xy(5,r0),xy(3,r0+2)];h+=`<line x1="${p[0][0]}" y1="${p[0][1]}" x2="${p[1][0]}" y2="${p[1][1]}" ${L}/><line x1="${p[2][0]}" y1="${p[2][1]}" x2="${p[3][0]}" y2="${p[3][1]}" ${L}/>`}
+  for(let f=0;f<9;f++){const[x]=xy(f,0);h+=`<text x="${x}" y="652" text-anchor="middle" font-size="13" fill="#7a5530">${String.fromCharCode(97+f)}</text>`}
+  for(let r=0;r<10;r++){const[,y]=xy(0,r);h+=`<text x="18" y="${y+5}" text-anchor="middle" font-size="13" fill="#7a5530">${r+1}</text>`}
+  if(board){
+    const last=moves.length?moves[moves.length-1]:null;
+    if(last!==null){for(const s of[Math.floor(last/90),last%90]){const[x,y]=xy(s%9,Math.floor(s/9));h+=`<circle cx="${x}" cy="${y}" r="30" fill="#f5d76e" opacity=".55"/>`}}
+    let A=null;if(anim){const a=Math.floor(anim.mv/90),c=anim.mv%90;if(a!==c)A={a,c}}
+    if(A&&anim.cap){const[x,y]=xy(A.c%9,Math.floor(A.c/9));h+=pieceSvg(anim.cap,x,y,false,`id="capp" style="transition:opacity .25s"`)}
+    let top="";
+    for(let s=0;s<90;s++){const v=board[s];if(!v)continue;const[x,y]=xy(s%9,Math.floor(s/9)),isSel=sel===s;
+      if(A&&s===A.c){const[ox,oy]=xy(A.a%9,Math.floor(A.a/9));top=pieceSvg(v,x,y,isSel,`id="mvp" onclick="tap(${s})" style="cursor:pointer;transform:translate(${ox-x}px,${oy-y}px)"`);continue}
+      h+=pieceSvg(v,x,y,isSel,`onclick="tap(${s})" style="cursor:pointer"`)}
+    h+=top;
+    if(sel!==null)for(const m of legal){if(Math.floor(m/90)===sel&&m%90!==sel){const c=m%90,[x,y]=xy(c%9,Math.floor(c/9));h+=`<circle cx="${x}" cy="${y}" r="12" fill="#27ae60" opacity=".85" onclick="tap(${c})" style="cursor:pointer"/>`}}
+    for(let s=0;s<90;s++)if(!board[s]){const[x,y]=xy(s%9,Math.floor(s/9));h+=`<circle cx="${x}" cy="${y}" r="26" fill="transparent" onclick="tap(${s})"/>`}
+  }
+  document.getElementById("b").innerHTML=h;panel()}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function slide(mv,cap){anim={mv,cap};draw();anim=null;const g=document.getElementById("mvp"),c=document.getElementById("capp");if(!g)return;
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  g.style.transition="transform .38s cubic-bezier(.25,.8,.3,1)";g.style.transform="translate(0px,0px)";setTimeout(()=>{if(c)c.style.opacity=0},260);await sleep(420)}
+
+/* ── 화면 옆 칸 ── */
+function score(){let w=0,k=1.5;for(const v of board){if(!v)continue;const p=PTS[CODES[Math.abs(v)-1]]||0;v>0?w+=p:k+=p}return[w,k]}
+function panel(){if(!board)return;const cho=me===1,[w,k]=score();
+  const C=`<span class="sc cho${w>k?" lead":""}">초 ${w}</span>`,H=`<span class="sc han${k>w?" lead":""}">한 ${k}</span>`;
+  document.getElementById("scMe").outerHTML=(cho?C:H).replace('class="','id="scMe" class="');
+  document.getElementById("scAI").outerHTML=(cho?H:C).replace('class="','id="scAI" class="');
+  for(const[id,c]of[["avMe",cho],["avAI",!cho]]){const e=document.getElementById(id);e.className="av "+(c?"cho":"han");e.textContent=c?"楚":"漢"}
+  document.getElementById("meSide").textContent=cho?"· 초":"· 한";document.getElementById("aiSide").textContent=cho?"· 한":"· 초";
+  const mine=!over&&side===me;
+  document.getElementById("plMe").classList.toggle("act",mine);document.getElementById("plAI").classList.toggle("act",!over&&side!==me);
+  document.getElementById("meState").textContent=over?"대국 종료":mine?(check?"장군 받는 중 · 착수 차례":"착수 차례"):"상대 차례";
+  const aiw=wins.length?wins[wins.length-1]:50,my=Math.round((100-aiw)*10)/10;
+  const wb=document.getElementById("wb");wb.style.width=my+"%";wb.style.background=cho?"#2e86c1":"#c0392b";wb.parentElement.style.background=cho?"#c0392b":"#2e86c1";
+  document.getElementById("pMe").textContent=my+"%";document.getElementById("pAI").textContent=(Math.round(aiw*10)/10)+"%";
+  const d=document.getElementById("hist");let hh="";const n=moves.length;
+  for(let i=0;i<n;i+=2){const cell=(j,cls)=>{if(j>=n)return"<span></span>";const mineMv=(j%2===0)===(me===1);return `<span class="${cls}${mineMv?" mine":""}${j===n-1?" lastm":""}">${mvName(moves[j])}</span>`};
+    hh+=`<div class="mv"><span class="no">${i/2+1}.</span>${cell(i,"c")}${cell(i+1,"h")}</div>`}
+  d.innerHTML=hh||'<span class="note">아직 둔 수 없음</span>';d.scrollTop=1e9}
+const say=t=>document.getElementById("msg").textContent=t;
+function setLevel(ms){level=ms;localStorage.setItem("jgw_level",ms);document.getElementById("lvs").innerHTML=LEVELS.map(([n,v])=>`<button class="${v===ms?"on":""}" onclick="setLevel(${v})">${n}</button>`).join("")}
+
+/* ── 대국 진행 ── */
+async function refresh(){const r=await ask("legal");legal=r.moves;check=r.check}
+const key=()=>board.join(",")+"|"+side;
+function finish(t){over=true;say(t);draw()}
+function repEnd(){const k=key();if(boards.filter(x=>x===k).length<3)return false;
+  if(check)finish(side===me?"상대 연속 장군 반복 · 반칙승":"연속 장군 반복 · 반칙패");else finish("같은 판 3번 · 비김");return true}
+function endCheck(){if(repEnd())return true;
+  if(!legal.length){finish(side===me?"외통 · AI 승리":"외통 · 나의 승리");return true}
+  if(passes>=2){const[w,k]=score(),mine=me===1?w:k,ai=me===1?k:w;finish(`둘 다 쉼 · 점수 ${mine}:${ai} · `+(mine>ai?"나의 승리":"AI 승리"));return true}
+  return false}
+async function apply(m){const a=Math.floor(m/90),c=m%90,cap=board[c];
+  if(a!==c){board[c]=board[a];board[a]=0;passes=0}else passes++;
+  moves.push(m);side=-side;boards.push(key());await refresh();await slide(m,a!==c?cap:0)}
+async function newGame(){me=+document.getElementById("me").value;board=startBoard(+document.getElementById("setup").value);side=1;
+  moves=[];boards=[key()];wins=[];passes=0;sel=null;over=false;busy=false;document.getElementById("info").innerHTML="";
+  await ask("clear");await refresh();draw();turn()}
+async function turn(){if(endCheck())return;
+  if(side!==me){busy=true;draw();say(`AI ${LEVELS.find(l=>l[1]===level)[0]} 수 읽기 중…`);const t0=performance.now();
+    const r=await ask("search",{ms:level}),[best,sc,dep,nodes]=r.out;let m=legal.includes(best)?best:legal[0];
+    const aiw=Math.abs(sc)>29000?(sc>0?100:0):100/(1+Math.exp(-sc/200));wins.push(Math.round(aiw*10)/10);
+    const man=n=>n>=1e8?(n/1e8).toFixed(1)+"억":Math.round(n/1e4).toLocaleString()+"만";
+    document.getElementById("info").innerHTML=`AI 수 <b>${mvName(m)}</b> · ${Math.abs(sc)>29000?(sc>0?"외통 보임":"외통 위험"):"형세 "+(sc>=0?"+":"")+(sc/100).toFixed(1)+"졸"}<br>${dep}수 앞까지 · ${man(nodes)} 판 · ${((performance.now()-t0)/1000).toFixed(1)}초`;
+    await apply(m);busy=false;if(endCheck())return}
+  say((check?"장군 · ":"")+"내 차례");draw()}
+async function tap(s){if(!board||busy||over||side!==me)return;
+  if(sel!==null){const m=sel*90+s;if(s!==sel&&legal.includes(m)){sel=null;busy=true;await apply(m);busy=false;turn();return}}
+  sel=board[s]&&(board[s]>0)===(me===1)?s:null;draw()}
+async function pass(){if(!board||busy||over||side!==me)return;const k=legal.find(m=>Math.floor(m/90)===m%90);
+  if(k===undefined){say("장군 중 · 한 수 쉼 불가");return}busy=true;await apply(k);busy=false;turn()}
+async function undo(){if(busy||over||!moves.length)return;
+  // 처음부터 다시 두어 되돌림(내 차례가 될 때까지 무름)
+  const keep=moves.slice();do{keep.pop()}while(keep.length&&((keep.length%2===0)!==(me===1)));
+  if((keep.length%2===0)!==(me===1))return;
+  board=startBoard(+document.getElementById("setup").value);side=1;moves=[];boards=[key()];passes=0;wins=wins.slice(0,Math.floor(keep.length/2)+(me===1?0:0));
+  for(const m of keep){const a=Math.floor(m/90),c=m%90;if(a!==c){board[c]=board[a];board[a]=0;passes=0}else passes++;moves.push(m);side=-side;boards.push(key())}
+  wins=wins.slice(0,moves.filter((_,i)=>(i%2===0)!==(me===1)).length);sel=null;document.getElementById("info").innerHTML="";await refresh();draw();say("무르기 · 내 차례")}
+function resign(){if(!board||over)return;finish("기권 · AI 승리")}
+function optChanged(){if(!moves.length||over)newGame();else say("바뀐 편·상차림은 '새 대국'에서 적용")}
+setLevel(LEVELS.some(l=>l[1]===level)?level:1000);newGame();
+</script></body></html>
