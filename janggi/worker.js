@@ -1,10 +1,13 @@
-// 장기 엔진 일꾼: jg.wasm(PC fastjang 을 C → WebAssembly 로 옮긴 것)을 화면과 따로 돌림
+// 장기 엔진 일꾼: jg.wasm(C 엔진 + 궁성 NNUE + 선별 읽기)을 화면과 따로 돌림
 let E = null;
 const imports = { env: { now_ms: () => performance.now() } };
-const ready = fetch('jg.wasm')
-  .then(r => r.arrayBuffer())
-  .then(b => WebAssembly.instantiate(b, imports))
-  .then(r => { E = r.instance.exports; });
+const ready = Promise.all([
+  fetch('jg.wasm').then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b, imports)),
+  fetch('nn.bin').then(r => r.arrayBuffer()),
+]).then(([w, nn]) => {
+  E = w.instance.exports;
+  new Float32Array(E.memory.buffer, E.nn(), nn.byteLength / 4).set(new Float32Array(nn));
+});
 
 onmessage = async (e) => {
   await ready;
@@ -21,6 +24,7 @@ onmessage = async (e) => {
     postMessage({ id, out: Array.from(new Int32Array(E.memory.buffer, E.out(), 5)) });
   } else if (cmd === 'clear') {
     E.clear();
+    E.hist_clear();
     postMessage({ id });
   }
 };
