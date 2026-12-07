@@ -130,7 +130,7 @@ const PTS={r:13,c:7,n:5,b:3,a:3,p:2};
 let board=null,side=1,me=1,legal=[],check=0,sel=null,busy=false,over=false,moves=[],boards=[],wins=[],passes=0;
 
 /* 엔진 일꾼 */
-const W=new Worker("worker.js?v=t1");let wid=0;const wait={};
+const W=new Worker("worker.js?v=t2");let wid=0;const wait={};
 W.onmessage=e=>{const f=wait[e.data.id];delete wait[e.data.id];f&&f(e.data)};
 const ask=(cmd,extra)=>new Promise(r=>{const id=++wid;wait[id]=r;W.postMessage({id,cmd,board:Array.from(board),side,...extra})});
 
