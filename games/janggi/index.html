@@ -40,7 +40,7 @@ button.warn{background:#fdeceb;color:#b3261e}button.warn:hover{background:#f9dcd
 #msg{margin-top:9px;text-align:center;font-size:16px;font-weight:600;padding:7px 10px;border-radius:999px;background:var(--soft);min-height:36px}
 .pct{display:flex;justify-content:space-between;font-size:14px;color:var(--text2)}.pct b{font-size:18px;color:var(--text)}
 .bar{height:10px;border-radius:999px;background:#c0392b;overflow:hidden;margin-top:5px}.bar>div{height:100%;background:#2e86c1;border-radius:999px;transition:width .4s}
-#info{color:var(--muted);font-size:13px;margin-top:8px;line-height:1.6}#info b{color:var(--text)}
+#info{display:none}
 .list{overflow:auto;font-size:14px;line-height:1.7;flex:1;min-height:0}
 .mv{display:grid;grid-template-columns:32px 1fr 1fr;gap:4px;margin-bottom:3px}.mv span{padding:0 9px;border-radius:999px}.mv .no{color:#9aa0a8;text-align:right;padding:0}
 .mv .c{color:#1f5f99}.mv .h{color:#b3352b}.mv .mine{background:var(--soft)}.mv .lastm{box-shadow:inset 0 0 0 1.5px var(--accent)}
@@ -116,7 +116,7 @@ const PTS={r:13,c:7,n:5,b:3,a:3,p:2};
 let board=null,side=1,me=1,legal=[],check=0,sel=null,busy=false,over=false,moves=[],boards=[],wins=[],passes=0;
 
 /* 엔진 일꾼 */
-const W=new Worker("worker.js?v=simd1");let wid=0;const wait={};
+const W=new Worker("worker.js?v=q1");let wid=0;const wait={};
 W.onmessage=e=>{const f=wait[e.data.id];delete wait[e.data.id];f&&f(e.data)};
 const ask=(cmd,extra)=>new Promise(r=>{const id=++wid;wait[id]=r;W.postMessage({id,cmd,board:Array.from(board),side,...extra})});
 
@@ -286,7 +286,11 @@ async function turn(){if(endCheck())return;
     const man=n=>n>=1e8?(n/1e8).toFixed(1)+"억":Math.round(n/1e4).toLocaleString()+"만";
     document.getElementById("info").innerHTML=`AI 수 <b>${mvName(m)}</b> · ${Math.abs(sc)>29000?(sc>0?"외통 보임":"외통 위험"):"형세 "+(sc>=0?"+":"")+(sc/100).toFixed(1)+"졸"}<br>${dep}수 앞까지 · ${man(nodes)} 판 · ${((performance.now()-t0)/1000).toFixed(1)}초`;
     await apply(m);busy=false;if(endCheck())return}
-  say((check?"장군 · ":"")+"내 차례");draw()}
+  say((check?"장군 · ":"")+"내 차례");draw();ponder()}
+/* 내 차례에도 AI가 짧게 끊어 미리 읽어 둠(최대 60초). 내가 두면 바로 멈춤 */
+let pgen=0;
+async function ponder(){const g=++pgen,t0=performance.now();
+  while(g===pgen&&!over&&board&&side===me&&performance.now()-t0<60000)await ask("ponder",{ms:200})}
 async function tap(s){if(!board||busy||over||side!==me)return;
   if(sel!==null){const m=sel*90+s;if(s!==sel&&legal.includes(m)){sel=null;busy=true;await apply(m);busy=false;turn();return}}
   sel=board[s]&&(board[s]>0)===(me===1)?s:null;draw()}

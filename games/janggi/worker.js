@@ -4,7 +4,7 @@ const imports = { env: { now_ms: () => performance.now() } };
 // jg.wasm = SIMD 판(약 3배 빠름). SIMD 를 모르는 옛 브라우저는 jg0.wasm 으로
 const loadWasm = f => fetch(f).then(r => r.arrayBuffer()).then(b => WebAssembly.instantiate(b, imports));
 const ready = Promise.all([
-  loadWasm('jg.wasm?v=simd1').catch(() => loadWasm('jg0.wasm')),
+  loadWasm('jg.wasm?v=q1').catch(() => loadWasm('jg0.wasm?v=q1')),
   fetch('nn.bin').then(r => r.arrayBuffer()),
 ]).then(([w, nn]) => {
   E = w.instance.exports;
@@ -21,7 +21,8 @@ onmessage = async (e) => {
     const moves = Array.from(new Int32Array(E.memory.buffer, E.moves(), n));
     B.set(board);
     postMessage({ id, moves, check: E.check(side) });
-  } else if (cmd === 'search') {
+  } else if (cmd === 'search' || cmd === 'ponder') {
+    // ponder = 사람 차례에 짧게 미리 읽기(결과는 기억표에만 남김)
     E.search(side, ms, 0);
     postMessage({ id, out: Array.from(new Int32Array(E.memory.buffer, E.out(), 5)) });
   } else if (cmd === 'clear') {
