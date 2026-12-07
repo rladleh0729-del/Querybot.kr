@@ -1,0 +1,7 @@
+# 장기: 여러 코어 엔진(SharedArrayBuffer)에 필요한 교차 출처 격리 헤더 (2026-12-07)
+/janggi/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+/games/janggi/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
