@@ -19,7 +19,7 @@ body{background:var(--bg);color:var(--text);font-family:"Pretendard Variable",Pr
 a.back{color:var(--text2);text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 15px;font-size:14px;box-shadow:var(--shadow)}
 a.back:hover{background:var(--soft)}
 .wrap{flex:1;min-height:0;display:flex;gap:24px;padding:14px 22px 20px;justify-content:center;align-items:stretch}
-svg#b{background:#d8a868;border-radius:26px;box-shadow:0 2px 4px rgba(60,40,20,.08),0 10px 30px rgba(60,40,20,.14);flex:none;height:100%;width:auto;aspect-ratio:600/660;max-width:calc(100vw - 420px)}
+svg#b{background:#EAE5DA;border-radius:12px;outline:1px solid #CFC7B8;outline-offset:-1px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.05);flex:none;height:100%;width:auto;aspect-ratio:600/660;max-width:calc(100vw - 420px)}
 .side{width:360px;display:flex;flex-direction:column;gap:10px;min-height:0}
 .card{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:22px;padding:13px 16px;flex:none}
 .card.grow{flex:1;min-height:90px;display:flex;flex-direction:column}
@@ -34,16 +34,16 @@ button.warn{background:#fdeceb;color:#b3261e}button.warn:hover{background:#f9dcd
 .pl{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 6px;border-radius:999px;background:var(--soft)}.pl+.pl{margin-top:7px}
 .pl.act{background:var(--card);box-shadow:inset 0 0 0 2px var(--accent)}
 .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:bold 19px Gungsuh,serif;color:#fff;flex:none}
-.av.cho{background:radial-gradient(circle at 35% 30%,#4a9bd6,#164f8c)}.av.han{background:radial-gradient(circle at 35% 30%,#e0574a,#8e1c14)}
+.av.cho{background:#345C79}.av.han{background:#A33E38}
 .nm{font-weight:700;font-size:15px}.sub{color:var(--muted);font-size:12px;margin-top:1px;font-weight:400}
-.sc{margin-left:auto;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px;white-space:nowrap;color:#fff}.sc.cho{background:#2e86c1}.sc.han{background:#c0392b}.sc.lead{box-shadow:0 0 0 2px var(--card),0 0 0 4px #e0a81e}
+.sc{margin-left:auto;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px;white-space:nowrap;color:#fff}.sc.cho{background:#345C79}.sc.han{background:#A33E38}.sc.lead{box-shadow:0 0 0 2px var(--card),0 0 0 4px #C9B78A}
 #msg{margin-top:9px;text-align:center;font-size:16px;font-weight:600;padding:7px 10px;border-radius:999px;background:var(--soft);min-height:36px}
 .pct{display:flex;justify-content:space-between;font-size:14px;color:var(--text2)}.pct b{font-size:18px;color:var(--text)}
-.bar{height:10px;border-radius:999px;background:#c0392b;overflow:hidden;margin-top:5px}.bar>div{height:100%;background:#2e86c1;border-radius:999px;transition:width .4s}
+.bar{height:10px;border-radius:999px;background:#A33E38;overflow:hidden;margin-top:5px}.bar>div{height:100%;background:#345C79;border-radius:999px;transition:width .4s}
 #info{display:none}
 .list{overflow:auto;font-size:14px;line-height:1.7;flex:1;min-height:0}
 .mv{display:grid;grid-template-columns:32px 1fr 1fr;gap:4px;margin-bottom:3px}.mv span{padding:0 9px;border-radius:999px}.mv .no{color:#9aa0a8;text-align:right;padding:0}
-.mv .c{color:#1f5f99}.mv .h{color:#b3352b}.mv .mine{background:var(--soft)}.mv .lastm{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.mv .c{color:#345C79}.mv .h{color:#A33E38}.mv .mine{background:var(--soft)}.mv .lastm{box-shadow:inset 0 0 0 1.5px var(--accent)}
 .note{color:#8a8f97;font-size:12px;line-height:1.5}
 button.snd{margin-left:auto;padding:7px 15px;font-size:14px;background:var(--card);border-color:var(--line);box-shadow:var(--shadow)}
 /* 장군! · 승패 연출 (화면 중앙) */
@@ -148,35 +148,35 @@ const mvName=m=>{const a=Math.floor(m/90),c=m%90;return a===c?"쉼":sq(a)+sq(c)}
 function xy(f,r){const vr=me===1?9-r:r,vf=me===1?f:8-f;return[OX+vf*S,OY+vr*S]}
 
 /* ── 그리기 (PC 앱과 같은 팔각 나무알) ── */
-const DEFS=`<defs><filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="2.2" flood-color="#2b1606" flood-opacity=".45"/></filter>
-<linearGradient id="wEdge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6e2b8"/><stop offset=".55" stop-color="#e3bd82"/><stop offset="1" stop-color="#c8955a"/></linearGradient>
-<radialGradient id="wFace" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#fdf1d6"/><stop offset=".6" stop-color="#f1d6a2"/><stop offset="1" stop-color="#e2bb7e"/></radialGradient>
-<linearGradient id="wSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b47c43"/><stop offset="1" stop-color="#7d4f25"/></linearGradient>
+const DEFS=`<defs><filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="1.2" stdDeviation="1.1" flood-color="#3a342a" flood-opacity=".16"/></filter>
+<linearGradient id="wEdge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F2E8"/><stop offset="1" stop-color="#E8E1D3"/></linearGradient>
+<radialGradient id="wFace" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#FDFBF6"/><stop offset="1" stop-color="#FAF7EF"/></radialGradient>
+<linearGradient id="wSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D6CDBC"/><stop offset="1" stop-color="#C4B9A5"/></linearGradient>
 <filter id="bgrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.09" numOctaves="4" seed="11"/><feColorMatrix values="0 0 0 0 .42  0 0 0 0 .24  0 0 0 0 .08  0 0 0 -1.3 .95"/><feComposite in2="SourceGraphic" operator="in"/></filter>
-<radialGradient id="bShade" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#f0c98a"/><stop offset="1" stop-color="#cf9a58"/></radialGradient>
-<radialGradient id="selGlow"><stop offset=".6" stop-color="#ffcf4a" stop-opacity=".9"/><stop offset="1" stop-color="#ffcf4a" stop-opacity="0"/></radialGradient></defs>`;
+<radialGradient id="bShade" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#EDE9E0"/><stop offset="1" stop-color="#E6E0D4"/></radialGradient>
+<radialGradient id="selGlow"><stop offset=".6" stop-color="#D8C89C" stop-opacity=".9"/><stop offset="1" stop-color="#D8C89C" stop-opacity="0"/></radialGradient></defs>`;
 function octa(x,y,R){let p="";for(let i=0;i<8;i++){const a=Math.PI/8+i*Math.PI/4;p+=(x+R*Math.cos(a)).toFixed(1)+","+(y+R*Math.sin(a)).toFixed(1)+" "}return p}
 function pieceSvg(v,x,y,isSel,attr){const cho=v>0,t=CODES[Math.abs(v)-1],R=t==="k"?30:(t==="a"||t==="p")?21:25.5;
-  const label=t==="k"?(cho?"楚":"漢"):t==="p"?(cho?"卒":"兵"):NAME[t],col=cho?"#164f8c":"#b3241b",dark=cho?"#0b2f57":"#6e130d";
+  const label=t==="k"?(cho?"楚":"漢"):t==="p"?(cho?"卒":"兵"):NAME[t],col=cho?"#345C79":"#A33E38",dark=cho?"#2A4A62":"#86322D";
   const fs=R*(t==="k"?1.18:1.12),ty=y+fs*0.36,font=`font-family="HYGungSo-Bold,Gungsuh,'HCR Batang',serif" font-weight="bold"`;
   return `<g ${attr}>${isSel?`<polygon points="${octa(x,y+1,R+9)}" fill="url(#selGlow)"/>`:""}
-    <polygon points="${octa(x,y+3.5,R)}" fill="url(#wSide)" filter="url(#sh)"/>
-    <polygon points="${octa(x,y,R)}" fill="url(#wEdge)" stroke="${isSel?"#e08a00":"#9a6a36"}" stroke-width="${isSel?2.5:1}"/>
+    <polygon points="${octa(x,y+1.6,R)}" fill="url(#wSide)" filter="url(#sh)"/>
+    <polygon points="${octa(x,y,R)}" fill="url(#wEdge)" stroke="${isSel?"#9A8456":"#BDB29E"}" stroke-width="${isSel?2.2:1}"/>
     <polygon points="${octa(x,y,R*0.84)}" fill="url(#wFace)"/>
     <polygon points="${octa(x,y,R*0.74)}" fill="none" stroke="${col}" stroke-opacity=".55" stroke-width="1.1"/>
-    <text x="${x}" y="${ty+1.1}" text-anchor="middle" font-size="${fs}" ${font} fill="#fff6dc" opacity=".85">${label}</text>
+    <text x="${x}" y="${ty+1.1}" text-anchor="middle" font-size="${fs}" ${font} fill="#ffffff" opacity=".5">${label}</text>
     <text x="${x}" y="${ty}" text-anchor="middle" font-size="${fs}" ${font} fill="${col}" stroke="${dark}" stroke-width=".6" paint-order="stroke">${label}</text></g>`}
 let anim=null;
-function draw(){let h=DEFS+`<rect width="600" height="660" fill="url(#bShade)"/><rect width="600" height="660" fill="#000" filter="url(#bgrain)" opacity=".3"/>`;
-  const L=`stroke="#5a3d1e" stroke-width="2"`;
+function draw(){let h=DEFS+`<rect width="600" height="660" fill="url(#bShade)"/>`;
+  const L=`stroke="#9A8E7A" stroke-width="1.6"`;
   for(let r=0;r<10;r++){const[a,y]=xy(0,r),[c]=xy(8,r);h+=`<line x1="${Math.min(a,c)}" y1="${y}" x2="${Math.max(a,c)}" y2="${y}" ${L}/>`}
   for(let f=0;f<9;f++){const[x,y1]=xy(f,0),[,y2]=xy(f,9);h+=`<line x1="${x}" y1="${Math.min(y1,y2)}" x2="${x}" y2="${Math.max(y1,y2)}" ${L}/>`}
   for(const r0 of[0,7]){const p=[xy(3,r0),xy(5,r0+2),xy(5,r0),xy(3,r0+2)];h+=`<line x1="${p[0][0]}" y1="${p[0][1]}" x2="${p[1][0]}" y2="${p[1][1]}" ${L}/><line x1="${p[2][0]}" y1="${p[2][1]}" x2="${p[3][0]}" y2="${p[3][1]}" ${L}/>`}
-  for(let f=0;f<9;f++){const[x]=xy(f,0);h+=`<text x="${x}" y="652" text-anchor="middle" font-size="13" fill="#7a5530">${String.fromCharCode(97+f)}</text>`}
-  for(let r=0;r<10;r++){const[,y]=xy(0,r);h+=`<text x="18" y="${y+5}" text-anchor="middle" font-size="13" fill="#7a5530">${r+1}</text>`}
+  for(let f=0;f<9;f++){const[x]=xy(f,0);h+=`<text x="${x}" y="652" text-anchor="middle" font-size="13" fill="#9A8E7A">${String.fromCharCode(97+f)}</text>`}
+  for(let r=0;r<10;r++){const[,y]=xy(0,r);h+=`<text x="18" y="${y+5}" text-anchor="middle" font-size="13" fill="#9A8E7A">${r+1}</text>`}
   if(board){
     const last=moves.length?moves[moves.length-1]:null;
-    if(last!==null){for(const s of[Math.floor(last/90),last%90]){const[x,y]=xy(s%9,Math.floor(s/9));h+=`<circle cx="${x}" cy="${y}" r="30" fill="#f5d76e" opacity=".55"/>`}}
+    if(last!==null){for(const s of[Math.floor(last/90),last%90]){const[x,y]=xy(s%9,Math.floor(s/9));h+=`<circle cx="${x}" cy="${y}" r="29" fill="#D8C89C" opacity=".55"/>`}}
     let A=null;if(anim){const a=Math.floor(anim.mv/90),c=anim.mv%90;if(a!==c)A={a,c}}
     if(A&&anim.cap){const[x,y]=xy(A.c%9,Math.floor(A.c/9));h+=pieceSvg(anim.cap,x,y,false,`id="capp" style="transition:opacity .25s"`)}
     let top="";
@@ -184,7 +184,7 @@ function draw(){let h=DEFS+`<rect width="600" height="660" fill="url(#bShade)"/>
       if(A&&s===A.c){const[ox,oy]=xy(A.a%9,Math.floor(A.a/9));top=pieceSvg(v,x,y,isSel,`id="mvp" onclick="tap(${s})" style="cursor:pointer;transform:translate(${ox-x}px,${oy-y}px)"`);continue}
       h+=pieceSvg(v,x,y,isSel,`onclick="tap(${s})" style="cursor:pointer"`)}
     h+=top;
-    if(sel!==null)for(const m of legal){if(Math.floor(m/90)===sel&&m%90!==sel){const c=m%90,[x,y]=xy(c%9,Math.floor(c/9));h+=`<circle cx="${x}" cy="${y}" r="12" fill="#27ae60" opacity=".85" onclick="tap(${c})" style="cursor:pointer"/>`}}
+    if(sel!==null)for(const m of legal){if(Math.floor(m/90)===sel&&m%90!==sel){const c=m%90,[x,y]=xy(c%9,Math.floor(c/9));h+=`<circle cx="${x}" cy="${y}" r="11" fill="#5E7A62" opacity=".8" onclick="tap(${c})" style="cursor:pointer"/>`}}
     for(let s=0;s<90;s++)if(!board[s]){const[x,y]=xy(s%9,Math.floor(s/9));h+=`<circle cx="${x}" cy="${y}" r="26" fill="transparent" onclick="tap(${s})"/>`}
   }
   document.getElementById("b").innerHTML=h;panel()}
@@ -267,7 +267,7 @@ function panel(){if(!board)return;const cho=me===1,[w,k]=score();
   document.getElementById("plMe").classList.toggle("act",mine);document.getElementById("plAI").classList.toggle("act",!over&&side!==me);
   document.getElementById("meState").textContent=over?"대국 종료":mine?(check?"장군 받는 중 · 착수 차례":"착수 차례"):"상대 차례";
   const aiw=wins.length?wins[wins.length-1]:50,my=Math.round((100-aiw)*10)/10;
-  const wb=document.getElementById("wb");wb.style.width=my+"%";wb.style.background=cho?"#2e86c1":"#c0392b";wb.parentElement.style.background=cho?"#c0392b":"#2e86c1";
+  const wb=document.getElementById("wb");wb.style.width=my+"%";wb.style.background=cho?"#345C79":"#A33E38";wb.parentElement.style.background=cho?"#A33E38":"#345C79";
   document.getElementById("pMe").textContent=my+"%";document.getElementById("pAI").textContent=(Math.round(aiw*10)/10)+"%";
   const d=document.getElementById("hist");let hh="";const n=moves.length;
   for(let i=0;i<n;i+=2){const cell=(j,cls)=>{if(j>=n)return"<span></span>";const mineMv=(j%2===0)===(me===1);return `<span class="${cls}${mineMv?" mine":""}${j===n-1?" lastm":""}">${mvName(moves[j])}</span>`};
