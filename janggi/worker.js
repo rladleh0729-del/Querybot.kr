@@ -9,7 +9,7 @@ const loadWasm = f => fetch(f).then(r => r.arrayBuffer()).then(b => WebAssembly.
 
 async function loadMT() {
   if (!self.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') throw 0;
-  const mod = await WebAssembly.compile(await (await fetch('jgt.wasm?v=t2')).arrayBuffer());
+  const mod = await WebAssembly.compile(await (await fetch('jgt.wasm?v=t3')).arrayBuffer());
   const memory = new WebAssembly.Memory({ initial: 1024, maximum: 1024, shared: true });
   const X = (await WebAssembly.instantiate(mod, { env: { memory, now_ms: now } })).exports;
   X.__wasm_init_tls(X.tlsb(0));
