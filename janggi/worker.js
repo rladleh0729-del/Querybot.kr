@@ -19,7 +19,7 @@ async function loadMT() {
 
 const ready = Promise.all([
   loadMT().catch(() => null),
-  fetch('nn.bin').then(r => r.arrayBuffer()),
+  fetch('nn.bin?v=n2').then(r => r.arrayBuffer()),
 ]).then(async ([mt, nn]) => {
   if (mt) {
     E = mt.X; MEM = mt.memory;
