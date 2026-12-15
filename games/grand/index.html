@@ -268,11 +268,11 @@ const OI0=67;                                       // 구도심 블록: 예전 
 const OLD=i=>i+OI0;
 const RJ0=76,RJ1=78,NJ0=79;                         // 한강 블록 줄 · 강남 첫 줄
 const BR_NAMES=['신행주대교','행주대교','방화대교','가양대교','월드컵대교','성산대교','양화대교','당산철교','서강대교','마포대교','원효대교','한강철교','동작대교','한남대교','동호대교','성수대교','영동대교','청담대교','잠실대교','잠실철교','천호대교','광진교','구리암사대교','강동대교','미사대교','팔당대교','김포대교','일산대교'];
-const BRIDGES=[];
-{const cols=[];for(let i=62;i>=4;i-=6)cols.unshift(i);cols.push(68,71,74);for(let i=80;i<=NB-4;i+=6)cols.push(i);
+const BRIDGES=(()=>{const out=[],cols=[];for(let i=62;i>=4;i-=6)cols.unshift(i);cols.push(68,71,74);for(let i=80;i<=NB-4;i+=6)cols.push(i);
   const styles=['girder','truss','arch','girder','cable','truss','girder','arch'];let n=0;
-  for(const i of cols){if(i===68)BRIDGES.push({i,name:'한강대교',style:'arch'});else if(i===71)BRIDGES.push({i,name:'반포대교',style:'fountain'});else if(i===74)BRIDGES.push({i,name:'올림픽대교',style:'cable'});
-    else{BRIDGES.push({i,name:BR_NAMES[n%BR_NAMES.length],style:styles[n%styles.length]});n++;}}}
+  for(const i of cols){if(i===68)out.push({i,name:'한강대교',style:'arch'});else if(i===71)out.push({i,name:'반포대교',style:'fountain'});else if(i===74)out.push({i,name:'올림픽대교',style:'cable'});
+    else{out.push({i,name:BR_NAMES[n%BR_NAMES.length],style:styles[n%styles.length]});n++;}}
+  return out;})();
 const BRIDGE_I=BRIDGES.map(b=>b.i),BRIDGE_SET=new Map(BRIDGES.map(b=>[b.i,b]));
 const WATER_Y=-3,BED_Y=-8;
 const OE=rc(OLD(9))+ROAD/2+3;                       // 구도심 남쪽 방벽 (예전 위치)
@@ -1580,14 +1580,21 @@ function makeShop(B,cx,cz,w,d,h,side,T,force){
   // 문 앞 매트
   {const [x0,z0,x1,z1]=aabb(dc-0.9,dc+0.9,SHOP_FT,SHOP_FT+1.1);M.faceL(x0,F0+0.012,z1,1,0,0,0,0,-1,x1-x0,z1-z0,C('#3b3330'));}
   for(const f of plan)f();
-  // 메시 (가까울 때만 그림)
-  const mesh=new THREE.Mesh(M.build(),intMat);mesh.receiveShadow=false;mesh.castShadow=false;mesh.matrixAutoUpdate=false;mesh.updateMatrix();mesh.visible=false;scene.add(mesh);S.mesh=mesh;S.mb=null;
-  if(S.gmb){const gmesh=new THREE.Mesh(S.gmb.build(),intMat);gmesh.matrixAutoUpdate=false;gmesh.updateMatrix();gmesh.visible=false;scene.add(gmesh);S.gunMesh=gmesh;S.gmb=null;}   // 진열 총은 가까이(32m)에서만
   if(S.clerk){const p=P(S.clerk.u,S.clerk.v);const fdx=S.clerk.n?nx*1:tx*S.clerk.face,fdz=S.clerk.n?nz*1:tz*S.clerk.face;S.clerk={x:p[0],z:p[1],a:Math.atan2(fdx,fdz)};}
   S.spots=S.spots.filter(([u,v])=>Math.abs(u)<W/2-0.5&&v>1.0&&v<Dp-0.6).map(([u,v])=>{const p=P(u,v);return p;}).filter(p=>!S.statics.some(b=>b.kind==='furn'&&Math.abs(p[0]-b.x)<b.hw+0.45&&Math.abs(p[1]-b.z)<b.hl+0.45));
   if(S.pick)addPickup({kind:'health',x:S.pick.x,z:S.pick.z,t:0,mesh:null});
+  return shopDone(S,M);
+}
+// (화면 쪽) 실내 메시를 만들어 붙이고 목록에 넣는다
+function shopDone(S,M){return unseeded(()=>shopDone0(S,M));}
+function shopDone0(S,M){
+  // 메시 (가까울 때만 그림)
+  const mesh=new THREE.Mesh(M.build(),intMat);mesh.receiveShadow=false;mesh.castShadow=false;mesh.matrixAutoUpdate=false;mesh.updateMatrix();mesh.visible=false;scene.add(mesh);S.mesh=mesh;S.mb=null;
+  if(S.gmb){const gmesh=new THREE.Mesh(S.gmb.build(),intMat);gmesh.matrixAutoUpdate=false;gmesh.updateMatrix();gmesh.visible=false;scene.add(gmesh);S.gunMesh=gmesh;S.gmb=null;}   // 진열 총은 가까이(32m)에서만
   shops.push(S);if(CUR)CUR.shops.push(S);return true;
 }
+// 일꾼에서 온 가게: 함수 필드를 다시 만든다 (makeShop 의 P · toL 과 같은 식)
+function shopFns(S){const {fx,fz,tx,tz,nx,nz}=S;S.P=(u,v)=>[fx+tx*u-nx*v,fz+tz*u-nz*v];S.toL=(x,z)=>{const dx=x-fx,dz=z-fz;return [dx*tx+dz*tz,-(dx*nx+dz*nz)];};return S;}
 // 점이 어느 상점 실내에 있는지 (m: 안쪽 여유)
 function shopAt(x,z,m=0){for(const S of shops){const dx=x-S.fx,dz=z-S.fz;const u=dx*S.tx+dz*S.tz,v=-(dx*S.nx+dz*S.nz);if(Math.abs(u)<S.W/2-m&&v>m&&v<S.Dp-m)return S;}return null;}
 // 걸어서 출입하기 쉬운 거리의 가게 (정면 앞 9m 안팎)
@@ -1920,7 +1927,7 @@ function genCityBlock(B,st,ix0,iz0,ix1,iz1){
     {const th=3.2,cand=[];if(ix1-(cx+w/2)<th)cand.push(0);if((cx-w/2)-ix0<th)cand.push(1);if(iz1-(cz+d/2)<th)cand.push(2);if((cz-d/2)-iz0<th)cand.push(3);
       const ok=cand.filter(sd=>(sd<2?d:w)>=9.6&&(sd<2?w:d)>=8.6);
       // 가게 자리는 좌표로 정해진다 (다시 와도 같은 자리에 같은 가게)
-      if(ok.length&&!(CUR&&CUR.lod)&&shops.length<90&&!B.nShops&&hash2(B.i*8+li,B.j,51)<(B.dn>0.5?0.34:B.dn>0.2?0.22:0.12)){const sd=ok[Math.floor(hash2(B.i,B.j*8+li,52)*ok.length)];
+      if(ok.length&&!(CUR&&CUR.lod)&&!B.nShops&&hash2(B.i*8+li,B.j,51)<(B.dn>0.5?0.34:B.dn>0.2?0.22:0.12)){const sd=ok[Math.floor(hash2(B.i,B.j*8+li,52)*ok.length)];
         const T=hash2(B.i,B.j,53)<0.15?SHOP_T[4]:SHOP_T[Math.floor(hash2(B.i,B.j,54)*4)];shop={side:sd,T:T.key==='mart'?Object.assign({},T,{chain:Math.floor(hash2(B.i,B.j,55)*3)}):T};}}
     if(location.hash.endsWith('noshop'))shop=null;
     const mb=addBuilding(B,cx,cz,w,d,h,stl,shop);let top=h;
@@ -2038,7 +2045,7 @@ function genPark(B,st,ix0,iz0,ix1,iz1,IW){
   LB('grass',B.cx,B.cz).face(ix0,SIDE_H+0.006,iz1,1,0,0,0,0,-1,IW,IW,WHITE,1/8,1/8,ix0/8,-iz1/8);
   if(!CUR)parkBlocks.push(B);
   if(B.type==='lake'){const R=18;
-    const disc=new THREE.Mesh(new THREE.CircleGeometry(R,40),waterMat);disc.rotation.x=-Math.PI/2;disc.position.set(B.cx,SIDE_H+0.03,B.cz);addExtra(disc);
+    addLake(B.cx,SIDE_H+0.03,B.cz,R);
     st.geom(new THREE.CylinderGeometry(R+0.6,R+0.6,0.5,40,1,true),M4(B.cx,SIDE_H+0.25,B.cz),C('#b9b2a6'));
     for(let k=0;k<24;k++){const a=(k+0.5)/24*Math.PI*2;addStatic(new Body({shape:'box',hw:(R+0.6)*Math.PI/24+0.3,hl:0.3,x:B.cx+Math.cos(a)*(R+0.6),z:B.cz+Math.sin(a)*(R+0.6),a:Math.PI/2-a,h:1.7,kind:'bench',static:true}));}
     let placed=0;for(let k=0;k<60&&placed<12;k++){const x=rand(ix0+2,ix1-2),z=rand(iz0+2,iz1-2);if(Math.hypot(x-B.cx,z-B.cz)<R+3)continue;addTree(x,z,rand(0.9,1.3));placed++;}
@@ -2128,6 +2135,11 @@ function buildFountain(x){
       q([a[0],a[1],a[2]-w0],[b[0],b[1],b[2]-w1],[b[0],b[1],b[2]+w1],[a[0],a[1],a[2]+w0],p);
       const n=uv.length;for(let i=0;i<12;i++){uv[n-24+i*2]=lerp(t0,t1,uv[n-24+i*2]);}}
   }
+  addFountain(pos,uv,ph);
+}
+// (화면 쪽) 분수 메시
+function addFountain(pos,uv,ph){return unseeded(()=>addFountain0(pos,uv,ph));}
+function addFountain0(pos,uv,ph){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setAttribute('aph',new THREE.Float32BufferAttribute(ph,1));g.computeBoundingSphere();
   if(!fountainMat)fountainMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{time:fountainU.time},
     vertexShader:`attribute float aph;varying vec2 vU;varying float vP,vD;void main(){vU=uv;vP=aph;vec4 w=modelMatrix*vec4(position,1.);vD=length(w.xyz-cameraPosition);gl_Position=projectionMatrix*viewMatrix*w;}`,
@@ -2177,10 +2189,9 @@ let STREAM_MS=TOUCH0?3:4;
 const chunks=new Map(),loadedChunks=new Set();let streamJob=null,shopsDirty=false,mapDirty=false;
 const oldSil=[];
 class NopMB extends MB{face(){}box(){}flat(){}geom(){}}
-const SINK=new NopMB();SINK.e=[];
+const SINK=Object.assign(new NopMB(),{e:[]});
 const LOD_FLAT={road:C('#3c3d42'),inter:C('#3c3d42'),side:C('#9a9387'),grass:C('#4b6f39')};
-const lodProxy={};
-for(const k in LOD_FLAT)lodProxy[k]={ev:0,e:null,face(ox,oy,oz,rx,ry,rz,ux,uy,uz,w,h){LB('lod').face(ox,oy,oz,rx,ry,rz,ux,uy,uz,w,h,LOD_FLAT[k]);},flat(x0,z0,x1,z1,y){LB('lod').flat(x0,z0,x1,z1,y,LOD_FLAT[k]);},box(){},geom(){}};
+const lodProxy=Object.fromEntries(Object.keys(LOD_FLAT).map(k=>[k,{ev:0,e:null,face(ox,oy,oz,rx,ry,rz,ux,uy,uz,w,h){LB('lod').face(ox,oy,oz,rx,ry,rz,ux,uy,uz,w,h,LOD_FLAT[k]);},flat(x0,z0,x1,z1,y){LB('lod').flat(x0,z0,x1,z1,y,LOD_FLAT[k]);},box(){},geom(){}}]));
 function getChunk(ci,cj){const k=ci*NCH+cj;let Cq=chunks.get(k);if(!Cq){const i0=ci*CH,j0=cj*CH;
     Cq={ci,cj,k,i0,j0,X0:rc(i0)-ROAD/2,X1:rc(i0+CH)-ROAD/2,Z0:rc(j0)-ROAD/2,Z1:rc(j0+CH)-ROAD/2,level:0,content:null,job:null,want:0};
     if(ci===0)Cq.X0=-XW-4;if(cj===0)Cq.Z0=-XW-4;chunks.set(k,Cq);}return Cq;}
@@ -2188,8 +2199,13 @@ const chunkIdx=v=>clamp(Math.floor((v+HALF)/CW),0,NCH-1);
 function newCtx(lod){return {lod,mbs:{},statics:[],lamps:[],ramps:[],props:[],pickups:[],shops:[],apts:[],extra:[],statTo:null};}
 function addPickup(pk){if(CUR&&CUR.lod)return;pickups.push(pk);if(CUR)CUR.pickups.push(pk);}
 function addExtra(o){if(CUR)CUR.extra.push(o);else scene.add(o);}
+function addLake(x,y,z,R){unseeded(()=>{const disc=new THREE.Mesh(new THREE.CircleGeometry(R,40),waterMat);disc.rotation.x=-Math.PI/2;disc.position.set(x,y,z);addExtra(disc);});}
 const inOldV=(i,j)=>i>=OI0&&i<=OI0+9&&j>=OI0&&j<OI0+9,inOldH=(i,j)=>i>=OI0&&i<OI0+9&&j>=OI0&&j<=OI0+9,inOldN=(i,j)=>i>=OI0&&i<=OI0+9&&j>=OI0&&j<=OI0+9;
 const landB=(i,j)=>{const B=getBlock(i,j);return !!B&&B.land&&B.type!=='hill';};
+// three.js 는 메시 · 지오메트리를 만들 때 Math.random 으로 이름(UUID)을 짓는다.
+// 화면 쪽에서만 만드는 것(가게 메시 · 호수 · 분수)은 블록 난수를 쓰지 않게 해서 일꾼과 결과가 똑같게 한다
+const RAND0=Math.random;
+function unseeded(fn){const cur=Math.random;Math.random=RAND0;try{return fn();}finally{Math.random=cur;}}
 function seeded(sd,fn){const R=Math.random;let st=sd>>>0||1;Math.random=()=>{st=(Math.imul(st,1664525)+1013904223)>>>0;return st/4294967296;};try{return fn();}finally{Math.random=R;}}
 function genRoads(Cq,lod){
   const {i0,j0}=Cq,iN=Math.min(NB,i0+CH-1),jN=Math.min(NB,j0+CH-1);
@@ -2275,11 +2291,12 @@ function genLandBlock(B){
   else genPark(B,st,ix0,iz0,ix1,iz1,IW);
 }
 // 만든 내용 → 메시 묶음 (한 프레임에 레이어 몇 개씩)
+function addLayerMesh(ctx,g,n,geo){const ly=LAYERS[n];const m=new THREE.Mesh(geo,ly.mat);
+  m.name=n;if(DETAIL_D[n]&&!ctx.lod)(ctx.detail||(ctx.detail=[])).push([m,DETAIL_D[n]]);m.castShadow=ly.cast&&!ctx.lod;m.receiveShadow=ly.recv&&!ctx.lod;m.renderOrder=ly.order;m.matrixAutoUpdate=false;m.updateMatrix();
+  for(const k in geo.attributes)geo.attributes[k].onUpload(freeArr);g.add(m);return m;}
 function* finishGen(ctx){
   const g=new THREE.Group();g.matrixAutoUpdate=false;ctx.group=g;
-  for(const n in ctx.mbs){const mb=ctx.mbs[n];if(!mb.p.length)continue;const ly=LAYERS[n];const m=new THREE.Mesh(mb.build(),ly.mat);
-    m.name=n;if(DETAIL_D[n]&&!ctx.lod)(ctx.detail||(ctx.detail=[])).push([m,DETAIL_D[n]]);m.castShadow=ly.cast&&!ctx.lod;m.receiveShadow=ly.recv&&!ctx.lod;m.renderOrder=ly.order;m.matrixAutoUpdate=false;m.updateMatrix();
-    for(const k in m.geometry.attributes)m.geometry.attributes[k].onUpload(freeArr);g.add(m);ctx.mbs[n]=null;yield;}
+  for(const n in ctx.mbs){const mb=ctx.mbs[n];if(!mb.p.length)continue;addLayerMesh(ctx,g,n,mb.build());ctx.mbs[n]=null;yield;}
   ctx.mbs=null;
   if(ctx.lamps.length){const lg=makeLampGroup(ctx.lamps);for(const im of lg.ims)g.add(im);ctx.lampG=lg;}
   if(ctx.apts.length)buildAptMeshes(ctx.apts,g);
@@ -2312,6 +2329,56 @@ function runJob(J,deadline){const t0=performance.now();CUR=J.ctx;
   J.t+=performance.now()-t0;
   if(J.done){const Cq=J.chunk;dropCtx(Cq.content);scene.add(J.ctx.group);Cq.content=J.ctx;Cq.level=J.level;Cq.job=null;loadedChunks.add(Cq);
     if(J.ctx.shops.length)shopsDirty=true;if(J.level===2)mapDirty=true;streamStats.n++;streamStats.ms+=J.t;streamStats.max=Math.max(streamStats.max,J.t);}}
+
+// ============================================================
+// 6e. 일꾼(Web Worker): 구역 계산은 화면 그리는 쪽과 따로 (worldgen.js = 이 파일의 생성 코드를 그대로 뽑은 것)
+//   일꾼이 숫자 배열을 만들어 넘기면, 화면 쪽은 메시 · 충돌체로 붙이기만 한다 (한 프레임 예산 안에서 조금씩)
+// ============================================================
+const WK={list:[],on:false,failed:false,seq:0,applyQ:[],stats:{sent:0,done:0,err:0,ms:0,max:0,apply:0,applyMax:0}};
+function initWorkers(){
+  if(typeof Worker==='undefined'||location.hash.includes('noworker')){WK.failed=true;return;}
+  const n=Math.max(1,Math.min(3,(navigator.hardwareConcurrency||2)-1)),layers=Object.keys(LAYERS).map(k=>[k,!!LAYERS[k].extra]);
+  for(let k=0;k<n;k++){let w;try{w=new Worker(new URL('./worldgen.js',import.meta.url),{type:'module'});}catch(e){console.warn('worldgen: 일꾼을 만들 수 없어 화면 쪽에서 만듭니다',e);break;}
+    w.jobs=[];w.ok=false;w.onmessage=e=>onWorker(w,e.data);w.onerror=e=>{console.warn('worldgen 일꾼 오류',e.message||e);workerDown(w);};
+    w.postMessage({t:'init',layers,hash:location.hash});WK.list.push(w);}
+  setTimeout(()=>{if(!WK.list.some(w=>w.ok)){for(const w of WK.list.slice())workerDown(w);WK.failed=true;}},10000);
+}
+function workerDown(w){w.ok=false;try{w.terminate();}catch(e){}const i=WK.list.indexOf(w);if(i>=0)WK.list.splice(i,1);
+  for(const J of w.jobs)if(J.chunk.job===J)J.chunk.job=null;w.jobs.length=0;WK.on=WK.list.some(x=>x.ok);if(!WK.list.length)WK.failed=true;}
+function onWorker(w,m){
+  if(m.t==='ready'){w.ok=true;WK.on=true;return;}
+  const k=w.jobs.findIndex(J=>J.id===m.id),J=k>=0?w.jobs.splice(k,1)[0]:null;pumpWorker(w);
+  if(m.t==='err'){WK.stats.err++;console.warn('worldgen',m.msg);if(J){J.chunk.noWorker=true;if(J.chunk.job===J)J.chunk.job=null;}return;}
+  if(m.t!=='done')return;WK.stats.done++;WK.stats.ms+=m.ms;WK.stats.max=Math.max(WK.stats.max,m.ms);
+  if(!J||J.chunk.job!==J)return;                    // 그새 다른 방법으로 만들어졌다
+  J.ctx=newCtx(J.level===1);J.gen=applyGen(J.ctx,m);WK.applyQ.push(J);
+}
+// 일꾼마다 두 개씩 미리 맡겨 둔다 (결과를 붙이는 동안에도 쉬지 않게)
+function pumpWorker(w){if(!WK.focus)return;while(w.ok&&w.jobs.length<2){const b=pickJob(...WK.focus);if(!b||b[0].noWorker)break;sendJob(w,b[0],b[1]);}}
+function sendJob(w,Cq,level){const J={chunk:Cq,level,ctx:null,gen:null,done:false,t:0,id:++WK.seq};Cq.job=J;w.jobs.push(J);WK.stats.sent++;
+  w.postMessage({t:'gen',id:J.id,ci:Cq.ci,cj:Cq.cj,lod:level===1});return J;}
+function geoFrom(L){const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(L.p,3));geo.setAttribute('normal',new THREE.BufferAttribute(L.n,3));geo.setAttribute('color',new THREE.BufferAttribute(L.c,3));geo.setAttribute('uv',new THREE.BufferAttribute(L.u,2));
+  if(L.e)geo.setAttribute('fstyle',new THREE.BufferAttribute(L.e,1));geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(L.bs[0],L.bs[1],L.bs[2]),L.bs[3]);return geo;}
+const mbFrom=o=>({build:()=>geoFrom(o)});   // 일꾼이 만든 배열을 복사 없이 그대로
+function* applyGen(ctx,R){
+  const g=new THREE.Group();g.matrixAutoUpdate=false;ctx.group=g;
+  for(const n in R.layers)addLayerMesh(ctx,g,n,geoFrom(R.layers[n]));
+  yield;
+  for(const b of R.statics){Object.setPrototypeOf(b,Body.prototype);b.id=bodyId++;addStatic(b);}
+  for(const r of R.ramps){ramps.push(r);ctx.ramps.push(r);}
+  for(const [x,z,a] of R.lamps)addLamp(x,z,a);
+  for(const [k,x,z,a] of R.props)addProp(k,x,z,a);
+  for(const pk of R.pickups)addPickup(pk);
+  for(const a of R.apts)ctx.apts.push(a);
+  for(const e of R.extra){if(e.t==='lake')addLake(e.x,e.y,e.z,e.R);else addFountain(e.pos,e.uv,e.ph);}
+  for(const [i,j,sl] of R.slots){const B=getBlock(i,j);if(B)B.slots=sl;}
+  yield;
+  for(const o of R.shops){const S=shopFns(o.S);S.gmb=o.G?mbFrom(o.G):null;shopDone(S,mbFrom(o.M));yield;}
+  if(ctx.lamps.length){const lg=makeLampGroup(ctx.lamps);for(const im of lg.ims)g.add(im);ctx.lampG=lg;}
+  if(ctx.apts.length)buildAptMeshes(ctx.apts,g);
+  for(const o of ctx.extra)g.add(o);
+}
 const streamStats={n:0,ms:0,max:0,frameMax:0,stepMax:0,stepWhat:''};
 let streamFocusXZ=null;
 function streamFocus(){if(streamFocusXZ)return [streamFocusXZ[0],streamFocusXZ[1],0,0];
@@ -2332,7 +2399,16 @@ function updateStreaming(budgetMs){
   const sp=Math.hypot(vx,vz),la=sp>4?2.6:0,ax=px+vx*la,az=pz+vz*la;
   dropFar(px,pz);
   let n=0;
-  while(performance.now()<deadline){
+  if(WK.on){
+    // 일꾼이 끝낸 결과를 붙인다 (가까운 것부터)
+    if(WK.applyQ.length>1)WK.applyQ.sort((p,q)=>chunkDist(p.chunk,px,pz)-chunkDist(q.chunk,px,pz));
+    while(WK.applyQ.length&&performance.now()<deadline){const J=WK.applyQ[0];if(J.chunk.job!==J||chunkDist(J.chunk,px,pz)>LOD_OUT+60){if(J.chunk.job===J)J.chunk.job=null;WK.applyQ.shift();continue;}
+      const a0=performance.now();runJob(J,deadline);const ad=performance.now()-a0;WK.stats.apply+=ad;WK.stats.applyMax=Math.max(WK.stats.applyMax,ad);if(!J.done)break;WK.applyQ.shift();n++;}
+    // 놀고 있는 일꾼에게 다음 구역
+    WK.focus=[px,pz,ax,az];for(const w of WK.list)pumpWorker(w);
+    if(!streamJob){const b=pickJob(px,pz,ax,az);if(b&&b[0].noWorker)streamJob=startJob(b[0],b[1]);}
+    if(streamJob&&performance.now()<deadline){runJob(streamJob,deadline);if(streamJob.done)streamJob=null;}
+  }else while(performance.now()<deadline){
     if(!streamJob){const b=pickJob(px,pz,ax,az);if(!b)break;streamJob=startJob(b[0],b[1]);}
     runJob(streamJob,deadline);if(!streamJob.done)break;streamJob=null;n++;}
   if(shopsDirty){shopsDirty=false;buildShopMeshes();}
@@ -2345,7 +2421,9 @@ function dropFar(px,pz){for(const Cq of loadedChunks){if(Cq.job)continue;const d
     if(d>LOD_OUT){dropCtx(Cq.content);Cq.content=null;Cq.level=0;loadedChunks.delete(Cq);}
     else if(Cq.content){const C=Cq.content;if(C.lampG){const g=C.lampG;g.pool.visible=g.cone.visible=d<300;g.lamp.visible=d<240;}if(C.detail)for(const [m,dd] of C.detail)m.visible=d<dd;}}}
 function streamSync(x,z,full=FULL_D,lod=0){streamFocusXZ=[x,z];
-  try{if(streamJob){runJob(streamJob,1e18);streamJob=null;}dropFar(x,z);
+  try{if(streamJob){runJob(streamJob,1e18);streamJob=null;}
+    for(const J of WK.applyQ)if(J.chunk.job===J)runJob(J,1e18);WK.applyQ.length=0;
+    dropFar(x,z);
     for(let guard=0;guard<500;guard++){let best=null,bd=1e9;const R=Math.ceil(Math.max(full,lod)/CW)+1,ci0=chunkIdx(x),cj0=chunkIdx(z);
       for(let ci=Math.max(0,ci0-R);ci<=Math.min(NCH-1,ci0+R);ci++)for(let cj=Math.max(0,cj0-R);cj<=Math.min(NCH-1,cj0+R);cj++){const Cq=getChunk(ci,cj),d=chunkDist(Cq,x,z);
         const want=d<full?2:d<lod?1:0;if(want>Cq.level&&d<bd){bd=d;best=[Cq,want];}}
@@ -2385,9 +2463,9 @@ const PT={
   crate:{shape:'box',hw:0.5,hl:0.5,m:45,h:1.0,e:0.2,gf:0.8},
 };
 const props=[];
-function addProp(kind,x,z){
+function addProp(kind,x,z,ang){
   if(CUR&&CUR.lod)return null;
-  const P=PT[kind];const b=new Body({...P,x,z,a:rand(0,6),kind:'prop',asleep:true});b.y=b.py=groundH(x,z);
+  const P=PT[kind];const b=new Body({...P,x,z,a:ang??rand(0,6),kind:'prop',asleep:true});b.y=b.py=groundH(x,z);
   const pr={kind,body:b,tilt:0,tiltA:0,spin:0,knocked:false};b.ref=pr;props.push(pr);bodies.push(b);if(CUR)CUR.props.push(pr);return pr;
 }
 const propGeo={
@@ -2592,6 +2670,10 @@ const VT={
   taxi:{hw:0.95,hl:2.25,m:1300,engine:8800,vmax:46,vrev:18,brake:15,grip:2.1,steer:0.6,axle:1.35,drag:0.0011,top:1.45,wr:0.36,name:'택시'},
   police:{hw:0.97,hl:2.3,m:1400,engine:12500,vmax:58,vrev:20,brake:17,grip:2.45,steer:0.6,axle:1.4,drag:0.001,top:1.45,wr:0.37,name:'경찰차'},
   van:{hw:1.15,hl:2.8,m:2300,engine:12500,vmax:36,vrev:15,brake:12,grip:1.75,steer:0.52,axle:1.75,drag:0.0013,top:2.1,wr:0.42,name:'밴'},
+  hyper:{hw:1.03,hl:2.25,m:1350,engine:24000,vmax:92,vrev:22,brake:22,grip:2.9,steer:0.56,axle:1.35,drag:0.0007,top:1.1,wr:0.37,name:'하이퍼카'},
+  supercar:{hw:1.02,hl:2.25,m:1300,engine:18500,vmax:80,vrev:21,brake:20,grip:2.75,steer:0.58,axle:1.33,drag:0.0008,top:1.1,wr:0.36,name:'슈퍼카'},
+  muscle:{hw:1.0,hl:2.4,m:1600,engine:16000,vmax:68,vrev:20,brake:15,grip:2.0,steer:0.56,axle:1.45,drag:0.001,top:1.3,wr:0.38,name:'머슬카'},
+  gt:{hw:1.0,hl:2.3,m:1450,engine:15500,vmax:74,vrev:20,brake:18,grip:2.55,steer:0.58,axle:1.38,drag:0.0009,top:1.25,wr:0.37,name:'GT 쿠페'},
   cyber:{hw:1.02,hl:2.85,m:3000,engine:26000,vmax:58,vrev:22,brake:16,grip:2.35,steer:0.55,axle:1.85,drag:0.0011,top:1.8,wr:0.43,name:'사이버 트럭',armor:true,hpMax:400},
 };
 const PAINTS=['#b3261e','#1f6fc2','#eef0f2','#1b1f24','#2a8c55','#6c3a92','#d9661c','#8a9198','#13807a','#c9a227','#5a1a3c','#2f3e52','#9a9fa6','#0f3d6e'];
@@ -2665,6 +2747,27 @@ function carGeom(t){
     side(s=>{cb.box(s*(W/2+0.004),1.55,L/2-1.05,0.02,0.6,0.95,CK.glass,AX.glass);
       cb.add(new THREE.PlaneGeometry(3.0,1.2),M4(s*(W/2+0.012),1.25,-0.6,s>0?Math.PI/2:-Math.PI/2),WHITE,AX.decal,UVR.ad);});
     cb.add(new THREE.PlaneGeometry(1.8,0.9),M4(0,1.35,-L/2-0.012,Math.PI),WHITE,AX.decal,UVR.ad);
+  }else if(t==='hyper'){
+    body([[-2.15,0.3],[-2.15,0.8],[-1.9,0.86],[0.6,0.8],[1.8,0.68],[2.2,0.6],[2.22,0.3]],W,CK.paint,AX.paint);
+    greenhouse([[-1.05,0.82],[-0.6,1.06],[-0.2,1.12],[0.25,1.12],[0.8,0.98],[1.15,0.8]],W*0.7,1.12);
+    side(s=>{cb.box(s*(W/2+0.01),0.62,0.05*sc,0.03,0.34,1.1*sc,CK.trim,AX.trim);cb.box(s*0.55,0.42,-L/2+0.01,0.36,0.1,0.04,CK.tail,AX.lamp);});
+    cb.box(0,0.46,hl+0.02,0.5,0.24,0.05,CK.chrome,AX.chrome);cb.box(0,0.46,hl+0.045,0.38,0.18,0.03,CK.trim,AX.trim);
+    cb.box(0,0.95,-L/2+0.25,W*0.9,0.04,0.3,CK.trim,AX.trim);
+  }else if(t==='supercar'){
+    body([[-2.15,0.3],[-2.15,0.85],[-0.9,0.95],[0.2,1.08],[2.18,0.6],[2.2,0.3]],W,CK.paint,AX.paint);
+    greenhouse([[-1.0,0.94],[-0.15,1.13],[0.35,1.1],[1.05,0.82]],W*0.74,1.13);
+    cb.box(0,1.08,-L/2+0.25,W*0.98,0.05,0.36,CK.trim,AX.trim);side(s=>cb.box(s*0.6,0.95,-L/2+0.27,0.06,0.2,0.12,CK.trim,AX.trim));
+    side(s=>{cb.box(s*(W/2+0.01),0.7,-0.35*sc,0.03,0.3,0.7*sc,CK.trim,AX.trim);});
+  }else if(t==='muscle'){
+    body([[-2.3,0.34],[-2.3,0.86],[-1.9,0.9],[-1.2,0.92],[1.05,0.94],[1.9,0.94],[2.28,0.86],[2.3,0.34]],W,CK.paint,AX.paint);
+    greenhouse([[-1.6,0.9],[-1.0,1.24],[-0.6,1.32],[0.2,1.34],[0.6,1.26],[0.95,0.92]],W*0.82,1.34);
+    cb.box(0,0.98,0.95*sc,0.5,0.1,0.9*sc,CK.paint,AX.paint);cb.box(0,1.0,1.3*sc,0.36,0.06,0.12,CK.trim,AX.trim);
+    side(s=>cb.box(s*0.22,0.945,0,0.14,0.004,L*0.95,CK.black,AX.decal));
+    cb.box(0,0.97,-L/2+0.18,W*0.86,0.04,0.2,CK.trim,AX.trim);
+  }else if(t==='gt'){
+    body([[-2.2,0.32],[-2.2,0.82],[-1.95,0.9],[-1.0,0.95],[1.0,0.9],[1.9,0.78],[2.2,0.55],[2.22,0.32]],W,CK.paint,AX.paint);
+    greenhouse([[-1.6,0.93],[-1.0,1.24],[-0.5,1.3],[0.25,1.3],[0.65,1.22],[1.0,0.92]],W*0.8,1.3);
+    side(s=>{cb.box(s*0.5,0.35,-L/2-0.01,0.12,0.08,0.04,CK.chrome,AX.chrome);cb.box(s*(W/2+0.008),0.72,0.7*sc,0.012,0.12,0.5,CK.chrome,AX.chrome);});
   }else if(t==='sports'){
     body([[-2.12,0.3],[-2.12,0.72],[-1.85,0.8,-2.12,0.8],[0.9,0.78],[2.1,0.52,1.85,0.72],[2.16,0.3]],W,CK.paint,AX.paint);
     greenhouse([[-1.25,0.77],[-0.3,1.13,-0.85,1.1],[0.2,1.14],[1.05,0.77,0.72,1.08]],W*0.78,1.13);
@@ -2687,12 +2790,12 @@ function carGeom(t){
   // 공통: 범퍼 · 그릴 · 램프 하우징 · 휠 아치 · 사이드 스커트 · 미러 · 번호판
   const bz=t==='van'?L/2:hl-0.02;
   cb.box(0,0.4,bz,W*1.0,0.2,0.16,CK.trim,AX.matte);cb.box(0,0.4,-bz,W*1.0,0.2,0.16,CK.trim,AX.matte);
-  if(t!=='van'){cb.box(0,0.64,bz+0.02,W*0.42,0.12,0.04,CK.trim,AX.trim);cb.box(0,0.71,bz+0.025,W*0.4,0.015,0.03,CK.chrome,AX.chrome);}
+  if(t!=='van'&&t!=='hyper'&&t!=='supercar'){cb.box(0,0.64,bz+0.02,W*0.42,0.12,0.04,CK.trim,AX.trim);cb.box(0,0.71,bz+0.025,W*0.4,0.015,0.03,CK.chrome,AX.chrome);}
   else{cb.box(0,0.86,bz+0.02,W*0.5,0.3,0.04,CK.trim,AX.trim);}
-  side(s=>{const hy=t==='van'?0.98:t==='sports'?0.6:t==='cyber'?0.86:0.7;cb.box(s*(P.hw-0.3),hy,bz,0.42,0.18,0.06,CK.lampH,AX.lamp);cb.box(s*(P.hw-0.28),hy+(t==='van'?0.1:0.06),-bz,0.42,0.2,0.06,CK.tail,AX.lamp);});
+  side(s=>{const hy=t==='van'?0.98:(t==='sports'||t==='hyper'||t==='supercar')?0.6:t==='cyber'?0.86:0.7;cb.box(s*(P.hw-0.3),hy,bz,0.42,0.18,0.06,CK.lampH,AX.lamp);cb.box(s*(P.hw-0.28),hy+(t==='van'?0.1:0.06),-bz,0.42,0.2,0.06,CK.tail,AX.lamp);});
   side(s=>{for(const z of [P.axle,-P.axle]){const arch=new THREE.CircleGeometry(P.wr+0.1,14,0,Math.PI);cb.add(arch,M4(s*(W/2+0.006),P.wr,z,s>0?Math.PI/2:-Math.PI/2),CK.rubber,AX.rubber);}
     cb.box(s*(W/2-0.02),0.33,0,0.06,0.08,L*0.5,CK.trim,AX.matte);
-    const my=t==='van'?1.65:t==='sports'?0.95:t==='cyber'?1.3:1.03;cb.box(s*(W/2+0.1),my,(t==='van'?L/2-0.95:0.98*sc),0.14,0.1,0.18,t==='police'?CK.black:CK.paint,t==='police'?AX.trim:AX.paint);});
+    const my=t==='van'?1.65:(t==='sports'||t==='hyper'||t==='supercar')?0.95:t==='cyber'?1.3:t==='gt'||t==='muscle'?1.0:1.03;cb.box(s*(W/2+0.1),my,(t==='van'?L/2-0.95:0.98*sc),0.14,0.1,0.18,t==='police'?CK.black:CK.paint,t==='police'?AX.trim:AX.paint);});
   cb.add(new THREE.PlaneGeometry(0.5,0.12),M4(0,0.43,bz+0.085),WHITE,AX.decal,UVR.plate);
   cb.add(new THREE.PlaneGeometry(0.5,0.12),M4(0,t==='van'?0.75:0.62,-bz-0.035,Math.PI),WHITE,AX.decal,UVR.plate);
   return cb.build();
@@ -2732,7 +2835,7 @@ class Car{
     this.type=type;this.P=VT[type];const P=this.P;
     this.body=new Body({shape:'box',hw:P.hw,hl:P.hl,m:P.m,x,z,a,h:P.top,kind:'car',e:0.18,mu:0.45});this.body.ref=this;bodies.push(this.body);
     this.body.y=this.body.py=groundH(x,z);
-    this.paint=type==='police'?'#f4f4f2':type==='taxi'?'#f2c40f':type==='cyber'?(paint||'#b4bac1'):paint||pick(PAINTS);this.pcol=C(this.paint);
+    this.paint=type==='police'?'#f4f4f2':type==='taxi'?'#f2c40f':type==='cyber'?(paint||'#b4bac1'):paint||(type==='hyper'||type==='supercar'||type==='muscle'||type==='gt'?pick(['#0d3b8c','#e2231a','#f2c40f','#ff6a00','#0b0d10','#e9ecef','#1e9e4a','#7a1fa2','#00a3c4']):pick(PAINTS));this.pcol=C(this.paint);
     this.throttle=0;this.brake=0;this.steerIn=0;this.steer=0;this.handbrake=false;
     this.hpMax=P.hpMax||(type==='van'?140:100);this.hp=this.hpMax;this.fire=false;this.fireT=0;this.dead=false;this.driver=null;this.ai=null;
     this.spin=0;this.pitch=0;this.roll=0;this.tumX=0;this.tumZ=0;this.siren=type==='police';
@@ -3553,7 +3656,7 @@ function laneSpawnPoint(dmin,dmax){
 }
 function spawnTraffic(){
   const sp=laneSpawnPoint(70,170);if(!sp)return;
-  const r=Math.random();const type=r<0.12?'taxi':r<0.22?'van':r<0.3?'sports':r<0.34?'cyber':'sedan';
+  const r=Math.random();const type=r<0.12?'taxi':r<0.22?'van':r<0.27?'sports':r<0.29?'hyper':r<0.31?'supercar':r<0.335?'muscle':r<0.36?'gt':r<0.39?'cyber':'sedan';
   const car=new Car(type,sp.x,sp.z,sp.a);car.body.vx=sp.d[0]*9;car.body.vz=sp.d[1]*9;
   car.ai={mode:'traffic',dir:sp.d,node:sp.node,stage:'seg',panic:0,stuck:0,wait:0,rev:0,honk:0};car.driver='ai';cars.push(car);
 }
@@ -3565,7 +3668,7 @@ function spawnParked(){
     if(lotB.length&&Math.random()<0.5){const B=pick(lotB);const s=pick(B.slots);x=s[0];z=s[1];a=s[2];}
     else{const sp=laneSpawnPoint(60,150);if(!sp)continue;const r=right(sp.d[0],sp.d[1]);x=sp.x+r[0]*2.05;z=sp.z+r[1]*2.05;a=sp.a;}
     let blocked=false;queryDyn(x,z,6,o=>{if((o.x-x)**2+(o.z-z)**2<26)blocked=true;});if(blocked||insideStatic(x,z,0.5,1.2))continue;
-    const r=Math.random();const car=new Car(r<0.2?'sports':r<0.32?'van':r<0.4?'cyber':'sedan',x,z,a);car.parked=true;car.body.asleep=true;cars.push(car);return;
+    const r=Math.random();const car=new Car(r<0.14?'sports':r<0.26?'van':r<0.32?'cyber':r<0.36?'hyper':r<0.41?'supercar':r<0.46?'muscle':r<0.51?'gt':'sedan',x,z,a);car.parked=true;car.body.asleep=true;cars.push(car);return;
   }
 }
 function spawnPolice(){
@@ -4159,7 +4262,7 @@ function syncVisuals(alpha,dt){
       _s.set(1,1,1);
     }
     if(!car.dead&&(car.driver||car.ai)&&ln+2<=MAXCARS*2){
-      const hy=car.type==='van'?0.98:car.type==='sports'?0.6:car.type==='cyber'?0.86:0.7,bz=car.type==='van'?P.hl:P.hl-0.02;
+      const hy=car.type==='van'?0.98:(car.type==='sports'||car.type==='hyper'||car.type==='supercar')?0.6:car.type==='cyber'?0.86:0.7,bz=car.type==='van'?P.hl:P.hl-0.02;
       for(const sd of [1,-1]){_m2.makeTranslation(sd*(P.hw-0.3),hy,bz+0.035).premultiply(_m);_m2.toArray(hlIM.instanceMatrix.array,ln*16);
         _m2.makeTranslation(sd*(P.hw-0.28),hy+(car.type==='van'?0.1:0.06),-bz-0.035).premultiply(_m);_m2.toArray(tlIM.instanceMatrix.array,ln*16);
         const br=car.brake>0.2||car.throttle<0&&vF>0.5||car.handbrake;tlIM.setColorAt(ln,br?_c.setRGB(6,0.25,0.12):_c.setRGB(0.9,0.05,0.03));ln++;}
@@ -4436,6 +4539,7 @@ await Promise.race([document.fonts.load(`52px ${KFONT}`).catch(()=>{}),new Promi
 buildCity();buildLampMeshes();
 // 시작 위치 · 첫 화면(한강) 둘레 구역을 미리 만든다. 나머지는 플레이하면서 조금씩
 {const t0=performance.now();streamSync(rc(OLD(4))+8,rc(OLD(4))+32);streamSync(0,(RZ0+RZ1)/2,260,LOD_D);window.__streamInit=performance.now()-t0;}
+initWorkers();
 drawMapBase(rc(OLD(4)),rc(OLD(4)));buildEnv();
 // 처음 한 번 전부 그려서 셰이더 컴파일 · 지오메트리 업로드를 로딩 중에 끝낸다 (다리 건널 때 끊김 방지)
 const warmG=new THREE.Group();{const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,1,0,0,0,1,0],3));tg.setAttribute('normal',new THREE.Float32BufferAttribute([0,1,0,0,1,0,0,1,0],3));tg.setAttribute('color',new THREE.Float32BufferAttribute([1,1,1,1,1,1,1,1,1],3));tg.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,0,1],2));tg.setAttribute('fstyle',new THREE.Float32BufferAttribute([0,0,0],1));
@@ -4446,6 +4550,7 @@ const warmG=new THREE.Group();{const tg=new THREE.BufferGeometry();tg.setAttribu
 SPAWN={start:[rc(OLD(4))+8,rc(OLD(4))+32,Math.PI],hospital:[rc(OLD(3))+8,rc(OLD(5))+30,Math.PI/2],police:[rc(OLD(5))-8,rc(OLD(3))+30,-Math.PI/2]};
 player.h=new Human('player',SPAWN.start[0],SPAWN.start[1],Math.PI);player.h.heading=-Math.PI/2;cam.yaw=-Math.PI/2+0.4;
 {const c=new Car('sports',rc(OLD(4))+4.3,rc(OLD(4))+34,Math.PI,'#d7263d');c.parked=true;c.body.asleep=true;cars.push(c);player.lastCar=c;}
+{const c=new Car('hyper',rc(OLD(4))+4.3,rc(OLD(4))+27,Math.PI,'#0d3b8c');c.parked=true;c.body.asleep=true;cars.push(c);}
 {const c=new Car('cyber',rc(OLD(4))+4.3,rc(OLD(4))+41.5,Math.PI);c.parked=true;c.body.asleep=true;cars.push(c);}
 newOffer();mission.x=rc(OLD(4))+7.6;mission.z=rc(OLD(4))+56;
 for(let i=0;i<14;i++)spawnTraffic();for(let i=0;i<6;i++)spawnParked();for(let i=0;i<22;i++)spawnPed();
@@ -4541,7 +4646,7 @@ requestAnimationFrame(frame);
 // ============================================================
 // 26. 테스트용 인터페이스
 // ============================================================
-window.GAME={THREE,AU,removeCar,removeHuman,pushFree,shops,shopAt,navTo,camCeil,shopAction,shopActionState,shopNear,WPN,setWeapon,setScope,openShopMenu,closeShopMenu,atCounter,damageCar,player,cars,humans,ragdolls,props,lamps,bodies,statics,blocks,getBlock,nearBlocks,chunks,loadedChunks,streamSync,updateStreaming,streamStats,sils,chunkDist,getChunk,NCH,CW,FULL_D,LOD_D,XW,NB,hillGroup,hillAtB,mergeXZ,BRIDGE_SET,landOld,OI0,pickups,ramps,mission,stats,keys,pressed,cam,camera,renderer,scene,
+window.GAME={THREE,AU,removeCar,removeHuman,pushFree,shops,shopAt,navTo,camCeil,shopAction,shopActionState,shopNear,WPN,setWeapon,setScope,openShopMenu,closeShopMenu,atCounter,damageCar,player,cars,humans,ragdolls,props,lamps,bodies,statics,blocks,getBlock,nearBlocks,chunks,WK,chunkGen,newCtx,runJob,startJob,dropCtx,loadedChunks,streamSync,updateStreaming,streamStats,sils,chunkDist,getChunk,NCH,CW,FULL_D,LOD_D,XW,NB,hillGroup,hillAtB,mergeXZ,BRIDGE_SET,landOld,OI0,pickups,ramps,mission,stats,keys,pressed,cam,camera,renderer,scene,
   VT,Car,groundH,standUp,insideStatic,explode,crime,spawnHuman,knockHuman,enterCar,exitCar,nearestEnterable,startGame,playerShoot,raycast,blowCar,damageCar,
   rc,HALF,PITCH,ROAD,BLOCK,SPAWN,charHi,charLo,RBF,boneFrames,OLD,orc:i=>rc(OLD(i)),districtAt,isLand,waterAt,floorH,BRIDGES,WATER_Y,BED_Y,RZ0,RZ1,RB0,RB1,OE,WE,BRW,roadSeg,nodeOK,CULL,lampGroups,tryClimb,get mapX0(){return mapX0;},toggleBigMap,laneSpawnPoint,policeWaypoint,navField,navD,nearestNodeOK,splash,get bigMap(){return bigMap;},
   get time(){return time;},
