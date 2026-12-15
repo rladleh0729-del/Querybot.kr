@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>그랜드 시티</title>
+<title>풀 액셀러레이트</title>
 <meta name="claude:search" content="브라우저에서 바로 플레이하는 GTA 스타일 3D 오픈월드 물리 게임. 네온 간판과 가로등 불빛이 켜진 해 질 녘 도시를 걸어 다니거나 차를 탈취해 운전하고, 충돌·래그돌·폭발 물리와 경찰 수배, 배달 미션, 스턴트 점프를 즐긴다. 저폴리곤 3D 도시, 회전 미니맵, 별 수배 HUD가 있는 샌드박스 액션 게임으로, 휴대폰에서는 가상 조이스틱과 터치 버튼으로 조작한다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -181,7 +181,7 @@ kbd{display:inline-block;min-width:34px;text-align:center;background:#f4efe6;col
 </style>
 <div id="title" class="ov">
   <div class="card">
-    <h1>그랜드 시티</h1>
+    <h1 style="font-size:clamp(34px,5.6vw,64px);white-space:nowrap">풀 액셀러레이트</h1>
     <p class="sub">해 질 녘 오픈월드 물리 샌드박스</p>
     <div class="keys" id="pcKeys">
       <div><kbd>WASD</kbd>이동 · 운전</div>
@@ -916,7 +916,7 @@ const signMat=(()=>{
       g.font=`92px ${KFONT}`;g.textAlign='center';g.textBaseline='middle';g.fillStyle=s.c;g.shadowColor=s.c;g.shadowBlur=18;
       const n=s.t.length;s.t.forEach((ch,k)=>g.fillText(ch,x+64,256+(k-(n-1)/2)*(430/Math.max(n,2.6))));g.shadowBlur=0;});
     const B=[{t:'그랜드 은행',s:'GRAND BANK · 365일 24시간',bg:'#103a6e',fg:'#ffffff',ac:'#ffd23f'},{t:'치맥 페스티벌',s:'이번 주말 · 중앙공원',bg:'#c22a1e',fg:'#ffe14d',ac:'#ffffff'},
-      {t:'신차 GT-500',s:'시속 210km의 해방감',bg:'#111111',fg:'#ffffff',ac:'#ff6a2a'},{t:'그랜드 시티 FM',s:'99.5MHz 밤의 드라이브',bg:'#3a1466',fg:'#ffb6f0',ac:'#62e7ff'}];
+      {t:'신차 GT-500',s:'시속 210km의 해방감',bg:'#111111',fg:'#ffffff',ac:'#ff6a2a'},{t:'액셀 FM',s:'99.5MHz 밤의 드라이브',bg:'#3a1466',fg:'#ffb6f0',ac:'#62e7ff'}];
     const pos=[[512,0],[512,256],[0,512],[512,512]];
     B.forEach((b,i)=>{const [x,y]=pos[i];g.fillStyle=b.bg;g.fillRect(x+4,y+4,504,248);g.strokeStyle=b.ac;g.lineWidth=8;g.strokeRect(x+12,y+12,488,232);
       g.textAlign='center';g.textBaseline='middle';g.fillStyle=b.fg;g.font=`70px ${KFONT}`;g.fillText(b.t,x+256,y+108);g.font=`30px ${KFONT}`;g.fillStyle=b.ac;g.fillText(b.s,x+256,y+186);});
@@ -3185,7 +3185,7 @@ function respawn(where){
 }
 function damageCar(car,d,byPlayer){
   if(car.dead||d<=0)return;
-  car.hp-=d;if(byPlayer)car.lastHitByPlayer=time;
+  car.hp-=d;if(byPlayer&&car!==player.car)car.lastHitByPlayer=time;   // 내 차 사고는 범죄 아님
   if(car.hp<=0&&!car.fire){car.fire=true;car.fireT=car.hp<-40?rand(0.4,1):rand(3.5,5.5);if(car===player.car)msg('차에 불이 붙었습니다! 내리세요!','#ff6a3d',3,touchMode?'하차 버튼을 누르세요':'F 키로 하차');}
 }
 function blowCar(car){
@@ -4567,7 +4567,7 @@ function startGame(){
   if(touchMode&&innerHeight>innerWidth)setTimeout(()=>msg('가로 화면으로 돌리면 더 편합니다','#ffffff',3.5),3600);
   setTimeout(()=>{if(player.state==='play'&&!player.shop&&!player.car)msg('도로는 사방으로 10km 넘게 이어집니다','#bfe3ff',3.8,touchMode?'미니맵을 누르면 전체 지도가 열립니다':'N 키로 전체 지도를 볼 수 있습니다');},15500);
   setTimeout(()=>{if(player.state==='play'&&!player.shop)msg('불 켜진 가게에는 걸어서 들어갈 수 있습니다','#ffffff',3.6,touchMode?'가게 앞에서 들어가기 버튼을 누르면 알아서 들어갑니다':'미니맵의 동그란 표시가 가게 입구입니다');},7600);
-  msg('그랜드 시티에 오신 것을 환영합니다','#ffd23f',3.5,touchMode?'옆에 세워진 빨간 스포츠카 앞에서 탑승 버튼을 누르세요':'옆에 세워진 빨간 스포츠카에 F 키로 타 보세요');
+  msg('풀 액셀러레이트 — 밤의 도시를 마음껏 달려 보세요','#ffd23f',3.5,touchMode?'옆에 세워진 빨간 스포츠카 앞에서 탑승 버튼을 누르세요':'옆에 세워진 빨간 스포츠카에 F 키로 타 보세요');
 }
 $('startBtn').addEventListener('click',startGame);
 try{updateCamera(0.016,1);syncVisuals(1,0.016);if(renderer.compileAsync)await Promise.race([renderer.compileAsync(scene,camera),new Promise(r=>setTimeout(r,6000))]);renderPost();}catch(e){console.warn(e);}
