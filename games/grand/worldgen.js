@@ -2371,7 +2371,7 @@ function busStops(i,j,di,dj){
     bx(2.5,s-L/2-0.2,s+L/2+0.2,SIDE_H+2.65,SIDE_H+2.82,1.9,BUSC.frame,{top:BUSC.roof});       // 지붕
     bx(2.9,s-1.8,s+1.8,SIDE_H+0.42,SIDE_H+0.5,0.45,BUSC.bench);                                // 의자
     bx(0.45,s+L/2+0.6,s+L/2+0.72,SIDE_H,SIDE_H+3.0,0.12,BUSC.pole);bx(0.45,s+L/2+0.45,s+L/2+0.87,SIDE_H+2.4,SIDE_H+3.1,0.5,BUSC.sign,{top:BUSC.pole}); // 표지판
-    for(let q=0;q<5;q++){const a=hash2(i*7+q,j*5+dir,221),b=hash2(i*7+q,j*5+dir,222);if(b>.72)continue;const al=s-L/2+0.4+a*(L-2.8),[qx,qz]=P(3.185-q*0.002,al),sk=a>.7;grmPaper(st,qx,SIDE_H+1.05+b*1.25,qz,v?0:-side,v?side:0,sk?.17:.21,sk?.085:.3,sk?16+Math.floor(b*10.9):[0,1,4,6,7,8,12,15][Math.floor(b*10.9)],(a*7%1-.5)*(b<.15?.9:.22));}
+    for(let q=0;q<5;q++){const a=hash2(i*7+q,j*5+dir,221),b=hash2(i*7+q,j*5+dir,222);if(b>.72)continue;const al=s-L/2+0.4+a*(L-2.8),[qx,qz]=P(3.186-q*0.0058,al),sk=a>.7;grmPaper(st,qx,SIDE_H+1.05+b*1.25,qz,v?0:-side,v?side:0,sk?.17:.21,sk?.085:.3,sk?16+Math.floor(b*10.9):[0,1,4,6,7,8,12,15][Math.floor(b*10.9)],(a*7%1-.5)*(b<.15?.9:.22));}
     if(!ADL_OFF)adlBusStop(st,P,s,L,v,side,i,j,dir);else{const [x,z]=P(3.17,s+L/2-1.1);const gl=LB('glow',x,z),gc=new THREE.Color(1.6,1.5,1.25);   // 광고판 불빛 (안쪽 면)
       if(v)gl.face(x-side*0.0,SIDE_H+0.5,z-side*0.8,0,0,side,0,1,0,1.6,1.7,gc);else gl.face(x+side*0.8,SIDE_H+0.5,z,-side,0,0,0,1,0,1.6,1.7,gc);}
     const [wx,wz]=P(3.25,s);addStatic(new Body({shape:'box',hw:v?0.1:L/2,hl:v?L/2:0.1,x:wx,z:wz,h:2.6,kind:'bench',static:true}));{const [sx,sz]=P(2.96,s);addStatic(new Body({shape:'box',hw:v?0.28:1.8,hl:v?1.8:0.28,x:sx,z:sz,h:0.62,kind:'bench',static:true}));}   // 의자도
@@ -3319,7 +3319,40 @@ function grmBag(mb,x,z,y,r,h,col,seed){const n=7,R=[[0,.80],[.22,1.06],[.55,.92]
   for(let k=0;k<5;k++)for(let i=0;i<n;i++){const V=(j,q)=>{const a=j/n*Math.PI*2+seed,w=r*R[q][1]*rr(j,q);return [x+Math.cos(a)*w,y+h*R[q][0]*(q>0&&q<4?rr(j+3,q+9):1),z+Math.sin(a)*w];};
       const A=V(i,k),B=V(i+1,k),D=V(i+1,k+1),E=V(i,k+1);let ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=E[0]-A[0],vy=E[1]-A[1],vz=E[2]-A[2],nx=vy*uz-vz*uy,ny=vz*ux-vx*uz,nz=vx*uy-vy*ux;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
       c.copy(col).multiplyScalar((k===4?1.05:.72+.1*k)*(.86+.28*hash2(seed+i,k,37)));for(const q of [A,D,B,A,E,D]){let ax=(q[0]-x)/r,ay=(q[1]-y-h*.42)/h*1.7,az=(q[2]-z)/r;const m=Math.hypot(ax,ay,az)||1;ax=ax/m*.75+nx*.35;ay=ay/m*.75+ny*.35;az=az/m*.75+nz*.35;const w=Math.hypot(ax,ay,az)||1;mb.p.push(q[0],q[1],q[2]);mb.n.push(ax/w,ay/w,az/w);mb.c.push(c.r,c.g,c.b);mb.u.push(0,0);}}}
-function grmPaper(mb,x,y,z,rx,rz,w,h,k,tilt){const c=Math.cos(tilt),s=Math.sin(tilt),ux=rx*c,uy=s,uz=rz*c,vx=-rx*s,vy=c,vz=-rz*s;mb.face(x-ux*w/2-vx*h/2,y-uy*w/2-vy*h/2,z-uz*w/2-vz*h/2,ux,uy,uz,vx,vy,vz,w,h,WHITE,1/w,1/h,100*(k+1)+10,0);}
+function grmI(x,y,s){let h=Math.imul(x,0x9E3779B1)^Math.imul(y,0x85EBCA77)^Math.imul(s,0xC2B2AE3D);h^=h>>>15;h=Math.imul(h,0x2C1B3C6D);h^=h>>>12;h=Math.imul(h,0x297A2D39);h^=h>>>15;return [(h&65535)/65536,(h>>>16)/65536];}
+function grmPose(o,l,a,b,cov){const hw=o.w/2,hh=o.h/2,g=(x,y)=>{const q=Math.hypot(x,y);o.gx=x/q;o.gy=y/q;return Math.abs(o.gx)*hw+Math.abs(o.gy)*hh;};o.m=0;
+  if(o.k>15){if(l>.55&&!cov){const s=g(a>.5?.75:-.75,b>.6?.66:-.66);o.m=1;o.d0=s-.02-.03*b;o.a=.6+1.1*a;}return o;}
+  if(cov||o.k>7&&o.k<12)return o;
+  const lift=(s,len,A)=>{o.m=1;o.d0=s-len;o.a=Math.min(2.2,2.2*A/len);};
+  if(l<.14)return o;
+  if(l<.56)lift(g((a-.5)*.8,-1),o.h*(.17+.27*b),.014+.044*(l-.14)/.42);                        // 아래쪽이 말림
+  else if(l<.76)lift(g(b>.5?1:-1,-.15-.5*a),o.w*(.26+.24*a),.014+.04*(l-.56)/.2);              // 옆이 들뜸
+  else if(l<.88)lift(g(b>.5?.62:-.62,-.78),o.h*(.2+.14*a),.03+.03*b);                          // 아래 귀퉁이
+  else{const s=g(b>.5?.3+.5*a:-.3-.5*a,.85);o.m=2;o.d0=s*(.12+.42*((b*7)%1));o.a=2.84+.16*a;}   // 반쯤 떨어져 늘어짐
+  return o;}
+const GRMS={P:[],N:[],C:[],U:[],I:[]};
+function grmSheet(o){const {P,N,C:K,U,I}=GRMS;P.length=N.length=K.length=U.length=I.length=0;
+  const {w,h,k,m}=o,hw=w/2,hh=h/2,ct=Math.cos(o.tilt),st=Math.sin(o.tilt),ux=o.rx*ct,uy=st,uz=o.rz*ct,vx=-o.rx*st,vy=ct,vz=-o.rz*st,nx=-o.rz,nz=o.rx,z0=o.z0||0,vo=o.vo||0,sd=o.sd|0,cyl=o.cyl||0,br=o.br||.92,fd=o.fd===undefined?1:o.fd,tr=o.tr||1;let n=0;
+  const put=(x,y,z,a,b,c,kk,s,t,q)=>{if(cyl){const an=x/cyl,r=cyl+z,ca=Math.cos(an),sa=Math.sin(an);x=r*sa;z=r*ca-cyl;const a2=a*ca+c*sa;c=c*ca-a*sa;a=a2;}
+    P.push(o.x+ux*x+vx*y+nx*z,o.y+uy*x+vy*y,o.z+uz*x+vz*y+nz*z);N.push(ux*a+vx*b+nx*c,uy*a+vy*b,uz*a+vz*b+nz*c);K.push(q,fd,tr);U.push(100*(kk+1)+10+s,t+vo);return n++;};
+  // 들뜨는 쪽(g)으로 줄을 촘촘히 놓는다
+  const gx=m?o.gx:0,gy=m?o.gy:-1,V=Math.abs(gy)>=Math.abs(gx),H=V?hh:hw,W=V?hw:hh,ga=V?gy:gx,gb=V?gx:gy,sg=Math.sign(ga),smax=Math.abs(gx)*hw+Math.abs(gy)*hh,kp=m===2?1/.013:m?o.a/Math.max(.004,smax-o.d0):0,arc=m?o.a/kp:0;
+  const lv=m===2?[0,arc*.35,arc*.7,arc]:m?(k>15||cyl?[0,arc*.5]:[0,arc*.34,arc*.67]):k>15?[]:[smax],nc=cyl||m===2?3:k>15?1:2,R=lv.length+1,G=[];
+  for(let j=0;j<=R;j++)for(let i=0;i<=nc;i++){const c=-W+2*W*i/nc;let r;if(!j)r=-sg*H;else if(j===R)r=sg*H;else r=m?clamp((o.d0+lv[j-1]-gb*c)/ga,-H,H):0;
+      const x=V?c:r,y=V?r:c,s=m?x*gx+y*gy-o.d0:0,e=grmI(sd+i*7,j,471),f=grmI(sd+i*7,j,472);let q=[x,y,z0+e[0]*(k>15?.0008:.0028),(e[1]-.5)*.22,(f[0]-.5)*.22,1],th=0;
+      if(s>1e-5){th=Math.min(s*kp,o.a);const l=th/kp,al=Math.sin(th)/kp+(s-l)*Math.cos(th),ou=(1-Math.cos(th))/kp+(s-l)*Math.sin(th);q=[x+gx*(al-s),y+gy*(al-s),z0+.001+ou,q[3]*.6-gx*Math.sin(th),q[4]*.6-gy*Math.sin(th),Math.cos(th)];}
+      const L=Math.hypot(q[3],q[4],q[5]);G.push({q,x,y,th,a:q[3]/L,b:q[4]/L,c:q[5]/L,f:-1,k:-1});}
+  const fr=v=>v.f>=0?v.f:v.f=put(v.q[0],v.q[1],v.q[2],v.a,v.b,v.c,k,v.x/w+.5,v.y/h+.5,br*(1-.1*Math.sin(Math.min(v.th,1.57)))),bk=v=>v.k>=0?v.k:v.k=put(v.q[0],v.q[1],v.q[2],-v.a,-v.b,-v.c,24,v.x/w+.5,v.y/h+.5,.95*(.72+.28*Math.min(1,v.th/2)));
+  const cw=(V?sg:-sg)>0,ar=(a,b,c)=>Math.abs((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x))>2e-6,tri=(F,a,b,c)=>{if(ar(a,b,c))cw!==(F===bk)?I.push(F(a),F(b),F(c)):I.push(F(a),F(c),F(b));};
+  for(let j=0;j<R;j++)for(let i=0;i<nc;i++){const a=G[j*(nc+1)+i],b=G[j*(nc+1)+i+1],c=G[(j+1)*(nc+1)+i+1],d=G[(j+1)*(nc+1)+i],lo=Math.min(a.th,b.th,c.th,d.th),hi=Math.max(a.th,b.th,c.th,d.th);
+      if(lo<2){tri(fr,a,b,c);tri(fr,a,c,d);}if(hi>.3&&k<16){tri(bk,a,b,c);tri(bk,a,c,d);}}
+  const quad=(cx,cy,a,W2,H2,z,kk,q)=>{const c=Math.cos(a),s=Math.sin(a),v=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>put(cx+c*i*W2-s*j*H2,cy+s*i*W2+c*j*H2,z,0,0,1,kk,.5,.5,q));I.push(v[0],v[1],v[2],v[0],v[2],v[3]);};
+  if(o.tp)for(const e of [-1,1])if(!(m===2&&Math.sign(gx)===e)&&!(m===1&&V===false&&Math.sign(gx)===e&&smax-o.d0>.12))quad(e*hw*.93,hh*.965,-e*.72,.03,.0095,z0+.0042,25,.8+.3*grmI(sd,e,473)[0]);
+  if(o.sh&&!m&&tr<=1&&!(k>7&&k<12))quad(.0022,-.0032,0,hw,hh,z0-.0012,26,1);
+  return GRMS;}
+function grmPaper(mb,x,y,z,rx,rz,w,h,k,tilt,cyl=0){const i=Math.round(x*50),j=Math.round(z*50)+Math.round(y*50)*131,r=q=>hash2(i,j,460+q),o={x,y,z,rx,rz,w,h,k,tilt,cyl,sd:Math.floor(r(0)*1e6),br:.72+.26*r(1),fd:1-.5*r(2)*r(2)};
+  grmPose(o,cyl?.14+.42*r(3):r(3),cyl?.5:r(4),r(5));if(cyl&&o.m&&k<16)o.a*=.6;if(k<16){const c=r(6);if(c>.6)o.tr=1+Math.floor(r(7)*3.99)+(c-.55)*.9;o.tp=!cyl&&r(8)>.35;}
+  const S=grmSheet(o);for(const q of S.I){mb.p.push(S.P[q*3],S.P[q*3+1],S.P[q*3+2]);mb.n.push(S.N[q*3],S.N[q*3+1],S.N[q*3+2]);mb.c.push(S.C[q*3],S.C[q*3+1],S.C[q*3+2]);mb.u.push(S.U[q*2],S.U[q*2+1]);}}
 function grmWire(mb,a,b,sag,r,seg=5){const c=GRC.wire;let P=a;for(let i=1;i<=seg;i++){const t=i/seg,Q=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-sag*4*t*(1-t),a[2]+(b[2]-a[2])*t];const dx=Q[0]-P[0],dy=Q[1]-P[1],dz=Q[2]-P[2],l=Math.hypot(dx,dy,dz)||1;
     for(const [q,e] of [[P,-1],[P,1],[Q,1],[P,-1],[Q,1],[Q,-1]]){mb.p.push(q[0],q[1],q[2]);mb.n.push(dx/l,dy/l,dz/l);mb.c.push(c.r,c.g,c.b);mb.u.push(e,r);}P=Q;}}
 function grmStreet(T,ox,oz,K){const cs=T.cs,cb=T.cb;if(!cs||cs.length<8)return;const S=[],G=new Map(),gk=(x,z)=>Math.floor(x/8)*4096+Math.floor(z/8);
@@ -3350,7 +3383,7 @@ function grmStreet(T,ox,oz,K){const cs=T.cs,cb=T.cb;if(!cs||cs.length<8)return;c
       if(h2<.6)st.box(X+o.ux*.27,y0+2.75,Z+o.uz*.27,.26,.5,.26,GRC.box);
       // 감긴 전단지: 높이 · 기울기 · 겹침이 제각각
       const np_=1+Math.floor(h2*6);for(let i=0;i<np_;i++){const a=hash2(i,Math.round(X*8+Z*3),214)*6.283,r1=hash2(i,Math.round(X*8+Z*3),215),r2=hash2(i,Math.round(X*8+Z*3),216),nx=Math.cos(a),nz=Math.sin(a),sk=r2>.6,w=sk?.13:.19,hh=sk?.065:.27,rr=.162+.004*i;
-        grmPaper(st,X+nx*rr,y0+1.62+r1*.75+(sk?.1:0),Z+nz*rr,nz,-nx,w,hh,sk?16+Math.floor(r1*7.99):[0,1,4,6,7,8,14,15][Math.floor(r1*7.99)],(r2-.3)*.5*(r1>.8?1.8:.6));}
+        grmPaper(st,X+nx*rr,y0+1.62+r1*.75+(sk?.1:0),Z+nz*rr,nz,-nx,w,hh,sk?16+Math.floor(r1*7.99):[0,1,4,6,7,8,14,15][Math.floor(r1*7.99)],(r2-.3)*.5*(r1>.8?1.8:.6),rr);}
       addStatic(new Body({shape:'circle',r:.17,x:X,z:Z,h:9,kind:'pole',static:true}));
       // 전선: 같은 길의 앞 전봇대까지 · 가까운 건물로 내려가는 선
       if(prev&&q.s-prev.s<52&&Math.hypot(prev.X-X,prev.Z-Z)<50){const D=Math.hypot(prev.X-X,prev.Z-Z);for(const [e,y,r] of [[-.76,8.95,.011],[0,8.95,.011],[.76,8.95,.011],[.5,7.95,.012]])grmWire(wr,[prev.X+ox_*e,y0+y,prev.Z+oz_*e],[X+ox_*e,y0+y,Z+oz_*e],D*.012+.1*h,r);
