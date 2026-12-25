@@ -48,3 +48,37 @@ SOFTWARE.
 - npm `@fastmotion/sfx` 0.7.0 (Wyzowl SFX Kit) — 짧은 효과음
 
 엔진 소리는 시동 녹음에서 폭발음 하나하나를 잘라 다시 이어 붙인 것이고, 경적은 녹음의 배음을 그대로 다시 합친 것이다.
+
+## 나무 — `models/trees.txt` · `photo/trees.webp` · `photo/trees_lo.webp`
+- **나무 뼈대 만드는 법 · 사진 잎** — "ez-tree" 1.1.0 (npm `@dgreenheck/ez-tree`)
+  - Copyright (c) 2024 Daniel Greenheck. 라이선스: MIT License (전문은 아래)
+  - 출처: https://github.com/dgreenheck/ez-tree
+  - 고친 점: 가지가 자라는 셈을 바탕으로 서울 가로수(은행 · 느티 · 벚 · 양버즘 · 소나무 · 이팝/단풍 · 떨기나무) 모양에 맞게 다시 짰다. 사진 잎을 한 장씩 오려 가지에 달아 카드로 굽고, 없는 잎은 직접 그렸다. 만드는 법은 `tools/build_trees.cjs`.
+- **나무 껍질 사진** (ez-tree 에 든 그림. 원본 자리는 그 패키지의 `src/lib/assets/bark/README.md`)
+  - Poly Haven "Bark Brown 02" https://polyhaven.com/a/bark_brown_02 · "Bark Willow 02" https://polyhaven.com/a/bark_willow_02 — CC0
+  - TextureCan 자작나무 https://www.texturecan.com/details/221/ · 소나무 https://www.texturecan.com/details/588/
+  - 고친 점: 색 · 밝기를 고치고 잘라 가로로 이어지게 했다.
+
+```
+MIT License
+
+Copyright (c) 2024 Daniel Greenheck
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
