@@ -255,10 +255,10 @@
     .qa-menu{display:inline-grid;place-items:center}
     /* 사이트 위쪽 메뉴는 숨기고 서랍 맨 위로 옮긴다 (화면 높이를 채팅에 쓰기) */
     body.qa-page>.nav{display:none}
-    .qa-drawer-top{display:flex;align-items:center;gap:12px;padding:14px 14px 4px}
-    .qa-drawer-top .brand{font-size:18px;margin-right:auto}
-    .qa-drawer-top nav{display:flex;gap:14px;font-size:14px;font-weight:600;color:var(--text2)}
-    .qa-drawer-top .lang{padding:5px 8px;font-size:12px}
+    .qa-drawer-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;padding:14px 14px 6px}
+    .qa-drawer-top .brand{font-size:18px;margin-right:auto;white-space:nowrap}
+    .qa-drawer-top nav{display:flex;order:3;flex:1 0 100%;gap:18px;white-space:nowrap;font-size:14px;font-weight:600;color:var(--text2)}
+    .qa-drawer-top .lang{padding:5px 10px;font-size:12px;white-space:nowrap}
     .qa-mem2{display:flex}
     .qa-newtop{display:inline-grid}
     .qa-title,.qa-opts>label{display:none}
