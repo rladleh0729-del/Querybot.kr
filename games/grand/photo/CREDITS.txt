@@ -1,0 +1,4 @@
+풀 액셀러레이트 · 실제 서울 — 사진 자료 출처 (모두 CC0 1.0, 출처 표시 의무 없음)
+재질 (ambientCG, https://ambientcg.com): Road001 · Concrete012 · Bricks066 · Grass004 · Ground037 · Metal063
+하늘 · 거리 (Poly Haven, https://polyhaven.com): kloppenheim_06_puresky · urban_street_01
+받은 곳: https://github.com/petroulacl/fps-buildings-env-kit
