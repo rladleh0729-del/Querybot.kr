@@ -323,3 +323,8 @@ button.opt:hover:not(:disabled){border-color:var(--ink)}
   .lend .dark{flex:1}.num .in{flex:1 0 100%}.num.sm{max-width:none}.num .pill.dark{flex:1}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+/* 통계: 자료 한 줄, 산점도 네 개 */
+.data{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:14px 0 2px;padding:12px 18px;border:1px solid var(--line2);border-radius:22px;background:var(--card);font-weight:600;font-variant-numeric:tabular-nums}
+.data i{font-style:normal}.cl4{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}.cl4 b{font-family:var(--serif)}
+.nrow .data{display:inline-flex;padding:0 10px;margin:0 0 0 6px;gap:0 8px;border-radius:12px}
+.tbl th{white-space:nowrap}
