@@ -9,8 +9,8 @@ const loadWasm = f => fetch(f).then(r => r.arrayBuffer()).then(b => WebAssembly.
 
 async function loadMT() {
   if (!self.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') throw 0;
-  const mod = await WebAssembly.compile(await (await fetch('jgt.wasm?v=t16')).arrayBuffer());
-  const memory = new WebAssembly.Memory({ initial: 1024, maximum: 1024, shared: true });
+  const mod = await WebAssembly.compile(await (await fetch('jgt.wasm?v=t18')).arrayBuffer());
+  const memory = new WebAssembly.Memory({ initial: 1280, maximum: 1280, shared: true });
   const X = (await WebAssembly.instantiate(mod, { env: { memory, now_ms: now } })).exports;
   X.__wasm_init_tls(X.tlsb(0));
   X.bind(0);
@@ -19,13 +19,14 @@ async function loadMT() {
 
 const ready = Promise.all([
   loadMT().catch(() => null),
-  fetch('nn.bin?v=n8').then(r => r.arrayBuffer()),
+  self.crossOriginIsolated ? fetch('nn.bin?v=n9').then(r => r.arrayBuffer()) : null,
 ]).then(async ([mt, nn]) => {
   if (mt) {
     E = mt.X; MEM = mt.memory;
   } else {
     const w = await loadWasm('jg.wasm?v=q1').catch(() => loadWasm('jg0.wasm?v=q1'));
     E = w.instance.exports; MEM = E.memory;
+    nn = await fetch('nn1.bin?v=n1').then(r => r.arrayBuffer());   // 예비 엔진은 128 크기 · 머리 하나짜리 신경망만 읽음(nn.bin 은 192 · 머리 8개)
   }
   new Float32Array(MEM.buffer, E.nn(), nn.byteLength / 4).set(new Float32Array(nn));
   if (!mt || typeof Worker === 'undefined') return;
