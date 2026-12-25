@@ -1,7 +1,7 @@
 /* 공부방 화면 — 주소: #/ (첫 화면), #/단원/read|lab|quiz|note */
 (function () {
   const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
-  const main = $('#main'), KEY = 'clalaStudy.v1', F = STUDY.fig;
+  const main = $('#main'), KEY = 'clalaStudy.v1', F = STUDY.fig, tx = STUDY.T.tx, val = f => typeof f === 'function' ? f() : f;
   const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const I = {
     home: ic('<path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/>'),
@@ -13,7 +13,7 @@
   };
 
   /* ── 기록(이 브라우저에만 저장) ── */
-  let S = { known: {}, q: {}, note: {}, seen: {} };
+  let S = { known: {}, q: {}, note: {} };
   try { S = Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
   const kid = (u, id) => u.id + '.' + id;
@@ -25,30 +25,34 @@
   let lab = null, keyFn = null, toastT = 0;
   const toast = s => { $('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = s; document.body.append(d); clearTimeout(toastT); toastT = setTimeout(() => d.remove(), 2200); };
 
+  const lastUnit = () => STUDY.units.find(x => x.id === S.last) || STUDY.units[0];
+  const name = u => `${u.grade} ${u.subject} ${u.no}단원`;
+
   /* ── 메뉴 ── */
-  const TABS = [['read', '요약'], ['lab', '실험실'], ['quiz', '문제'], ['note', '틀린 문제']];
+  const TABS = u => [['read', u.lessons ? '개념' : '요약'], ['lab', '실험실'], ['quiz', '문제'], ['note', '틀린 문제']].filter(t => t[0] !== 'lab' || u.hasLab);
   function chrome(u, view) {
-    const cu = u || STUDY.units[0], st = stat(cu);
+    const cu = u || lastUnit(), st = stat(cu);
     const cnt = { read: `${st.k}/${st.kt}`, lab: '', quiz: `${st.q}/${st.qt}`, note: st.note || '' };
     $('#side').innerHTML = `<a class="brand" href="/" aria-label="QueryBot 첫 화면"><img src="/ai/favicon.svg" alt="">QueryBot <span>공부방</span></a>
       <a class="nav ${!u ? 'on' : ''}" href="#/">${I.home}첫 화면</a>` +
-      STUDY.units.map(x => `<div class="lbl">${x.grade} ${x.subject} ${x.no}. ${x.t}</div>` + (x === cu ? TABS.filter(t => t[0] !== 'lab' || x.hasLab).map(([k, t]) => `<a class="nav ${u && view === k ? 'on' : ''}" ${u && view === k ? 'aria-current="page"' : ''} href="#/${x.id}/${k}">${I[k]}${t}<em>${cnt[k]}</em></a>`).join('') : `<a class="nav" href="#/${x.id}/read">${I.read}열기</a>`)).join('') +
-      `<div class="foot"><div class="row"><span>${cu.no}단원 진도</span><span>${st.pct}%</span></div><div class="bar"><i style="width:${st.pct}%"></i></div><button type="button" id="reset">기록 지우기</button></div>`;
-    $('#tabs').innerHTML = [['', '첫 화면', 'home'], ...TABS.map(([k, t]) => [cu.id + '/' + k, t, k])].map(([h, t, k]) => { const on = k === 'home' ? !u : u && view === k; return `<a href="#/${h}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${I[k]}<span>${t}</span></a>`; }).join('');
+      `<div class="lbl">${name(cu)}<b>${cu.t}</b></div>` + TABS(cu).map(([k, t]) => `<a class="nav ${u && view === k ? 'on' : ''}" ${u && view === k ? 'aria-current="page"' : ''} href="#/${cu.id}/${k}">${I[k]}${t}<em>${cnt[k]}</em></a>`).join('') +
+      `<div class="lbl">다른 단원</div>` + STUDY.units.filter(x => x !== cu).map(x => `<a class="nav" href="#/${x.id}/read">${x.t}<em>${x.grade} ${x.subject}</em></a>`).join('') +
+      `<div class="foot"><div class="row"><span>${cu.t} 진도</span><span>${st.pct}%</span></div><div class="bar"><i style="width:${st.pct}%"></i></div><button type="button" id="reset">기록 지우기</button></div>`;
+    $('#tabs').innerHTML = [['', '첫 화면', 'home'], ...TABS(cu).map(([k, t]) => [cu.id + '/' + k, t, k])].map(([h, t, k]) => { const on = k === 'home' ? !u : u && view === k; return `<a href="#/${h}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${I[k]}<span>${t}</span></a>`; }).join('');
     /* 두 번 눌러야 지워진다(창을 띄우지 않으려고) */
     const rb = $('#reset'); let arm = false;
-    rb.onclick = () => { if (!arm) { arm = true; rb.textContent = '정말 지울까요? 한 번 더'; setTimeout(() => { if (rb.isConnected) { arm = false; rb.textContent = '기록 지우기'; } }, 3500); return; } S = { known: {}, q: {}, note: {}, seen: {} }; save(); route(); toast('기록을 모두 지웠어요'); };
+    rb.onclick = () => { if (!arm) { arm = true; rb.textContent = '정말 지울까요? 한 번 더'; setTimeout(() => { if (rb.isConnected) { arm = false; rb.textContent = '기록 지우기'; } }, 3500); return; } S = { known: {}, q: {}, note: {}, last: S.last }; save(); route(); toast('기록을 모두 지웠어요'); };
   }
 
   /* ── 첫 화면 ── */
   function home() {
-    const u = STUDY.units[0], st = stat(u), started = st.k + st.q > 0;
-    main.innerHTML = `<section class="hero"><h1>오늘은 무엇을 알아볼까요</h1><p>읽고, 직접 만져 보고, 한 문제씩 풀어요.</p></section>` +
-      STUDY.units.map((x, i) => { const s = stat(x); return `<section class="unit"><div class="l"><span class="tag">${x.grade} ${x.subject} ${x.no}단원</span><h2>${x.t}</h2><p>${x.line}. 개념 ${s.kt}개와 문제 ${s.qt}개가 있어요.</p>
+    const u = lastUnit(), s = stat(u), started = s.k + s.q > 0, rest = STUDY.units.filter(x => x !== u);
+    main.innerHTML = `<section class="hero"><h1>오늘은 무엇을 알아볼까요</h1><p>읽고, 직접 만져 보고, 한 문제씩 풀어요.</p></section>
+      <section class="unit"><div class="l"><span class="tag">${name(u)}</span><h2>${u.t}</h2><p>${u.line}. 개념 ${s.kt}개와 문제 ${s.qt}개가 있어요.</p>
         <div class="prog"><div><span>아는 개념 ${s.k}개 · 맞힌 문제 ${s.q}개</span><span>${s.pct}%</span></div><div class="bar"><i style="width:${s.pct}%"></i></div></div>
-        <div class="go"><a class="pill dark" href="#/${x.id}/${s.note ? 'note' : s.k >= s.kt ? 'quiz' : 'read'}">${s.note ? `틀린 문제 ${s.note}개 다시 풀기` : started ? '이어서 하기' : '시작하기'}</a>${x.hasLab ? `<a class="pill" href="#/${x.id}/lab">실험실 열기</a>` : ''}</div></div>
-        <div class="r">${x.hasLab && !i ? '<canvas id="mini" role="img" aria-label="추를 올리고 내릴 때 부피가 변하는 기체 입자"></canvas>' : ''}</div></section>`; }).join('') +
-      `<nav class="ways" aria-label="공부 방법"><a href="#/${u.id}/read"><b>요약 읽기</b><p>그림과 함께 읽고, 빈칸 모드로 낱말을 가려 외워요.</p></a><a href="#/${u.id}/lab"><b>실험실에서 만지기</b><p>누르고 데우면서 입자가 어떻게 바뀌는지 봐요.</p></a><a href="#/${u.id}/quiz"><b>한 문제씩 풀기</b><p>틀린 문제는 따로 모아 두었다가 다시 풀어요.</p></a></nav>
+        <div class="go"><a class="pill dark" href="#/${u.id}/${s.note ? 'note' : s.k >= s.kt ? 'quiz' : 'read'}">${s.note ? `틀린 문제 ${s.note}개 다시 풀기` : started ? '이어서 하기' : '시작하기'}</a>${u.hasLab ? `<a class="pill" href="#/${u.id}/lab">실험실 열기</a>` : ''}</div></div>
+        <div class="r">${u.hasLab ? '<canvas id="mini" role="img" aria-label="추를 올리고 내릴 때 부피가 변하는 기체 입자"></canvas>' : `<div class="cover">${val(u.cover)}</div>`}</div></section>
+      <div class="units">${rest.map(x => { const t = stat(x); return `<a href="#/${x.id}/read"><span class="tag">${name(x)}</span><b>${x.t}</b><p>${x.line}</p><div class="bar"><i style="width:${t.pct}%"></i></div></a>`; }).join('')}</div>
       <p class="more">다른 단원도 하나씩 늘려 갈게요. 기록은 이 브라우저에만 저장돼요.</p>`;
     const c = $('#mini'); if (c) { lab = new STUDY.Lab(c, { mini: true, auto: true, n: 26 }); if (matchMedia('(prefers-reduced-motion: reduce)').matches) lab.running = false; }
   }
@@ -126,6 +130,16 @@
     $$('[data-m]').forEach(b => b.onclick = () => { location.hash = `#/${u.id}/lab/${b.dataset.m}`; });
   }
 
+  /* ── 숫자·근호 답 칸 ── */
+  const ansText = x => (x.at != null ? tx(x.at) : x.ans) + (x.unit ? ' ' + x.unit : '');
+  const ansBox = (x, sm) => { const sym = /√|\{/.test(String(x.at ?? '')) || x.sym; return `<form class="num ${sm || ''}"><div class="in"><input type="text" ${sym ? 'inputmode="text"' : 'inputmode="decimal"'} autocomplete="off" aria-label="답${x.unit ? ` (${x.unit})` : ''}" placeholder="${sym ? '예: 3√2/2' : '답을 적어 주세요'}">${x.unit ? `<span>${x.unit}</span>` : ''}</div>${sym ? '<div class="keys"><button type="button" class="pill" data-key="√" aria-label="근호 넣기">√</button><button type="button" class="pill" data-key="/" aria-label="분수 줄 넣기">／</button></div>' : ''}<button class="pill dark">확인</button><p class="pv" aria-live="polite"></p></form>`; };
+  function bindAns(el, x, done) {
+    const f = $('.num', el), i = $('input', f), pv = $('.pv', f); let over = false;
+    const see = () => { const v = i.value.trim(); pv.innerHTML = /[√/루]/.test(v) && !isNaN(STUDY.T.parse(v)) ? '이렇게 읽었어요: ' + tx(v.replace(/루트/g, '√').replace(/[^\d√+\-−/().\s]/g, '').replace(/^\(?([^()/+]+)\)?\/\(?([^()/+]+)\)?$/, '{$1/$2}')) : ''; };
+    i.oninput = see; $$('[data-key]', f).forEach(b => b.onclick = () => { const s = i.selectionStart ?? i.value.length; i.value = i.value.slice(0, s) + b.dataset.key + i.value.slice(i.selectionEnd ?? s); i.focus(); i.setSelectionRange(s + 1, s + 1); see(); });
+    f.onsubmit = e => { e.preventDefault(); if (over) return; const v = STUDY.T.parse(i.value); if (isNaN(v)) { toast(i.value.trim() ? '읽을 수 없는 답이에요. 3√2/2 처럼 적어 주세요' : '답을 적어 주세요'); return i.focus(); } over = true; i.readOnly = true; $$('button', f).forEach(b => b.hidden = true); done(Math.abs(v - x.ans) < 1e-7 * Math.max(1, Math.abs(x.ans))); };
+  }
+
   /* ── 문제 ── */
   const opt = { part: 'all', hard: false };
   const LV = { 1: '기본', 2: '응용', 3: '고난도' };
@@ -139,7 +153,7 @@
     const rank = q => { const s = S.q[kid(u, q.id)]; return !s ? 0 : S.note[kid(u, q.id)] ? 1 : 2; };
     const set = ids ? ids.map(i => u.quiz.find(q => q.id === i)) : shuffle(pool).sort((a, b) => rank(a) - rank(b)).slice(0, 10).sort((a, b) => a.lv - b.lv);
     const res = []; let i = 0, cur = null;
-    const bar = ids ? `<header class="head"><h1>틀린 문제 다시 풀기</h1></header>` : `<header class="head"><h1>한 문제씩 풀어요</h1><div class="tools"><div class="seg" role="group" aria-label="범위"><button type="button" data-p="all" aria-pressed="${opt.part === 'all'}">전체</button>${u.parts.map(p => `<button type="button" data-p="${p.id}" aria-pressed="${opt.part === p.id}">${p.t.replace('헷갈리는 것 정리', '정리')}</button>`).join('')}</div><button type="button" class="switch" role="switch" id="hard" aria-checked="${opt.hard}"><i></i>고난도만</button></div></header>`;
+    const bar = ids ? `<header class="head"><h1>틀린 문제 다시 풀기</h1></header>` : `<header class="head"><h1>한 문제씩 풀어요</h1><div class="tools"><div class="seg" role="group" aria-label="범위"><button type="button" data-p="all" aria-pressed="${opt.part === 'all'}">전체</button>${u.parts.map(p => `<button type="button" data-p="${p.id}" aria-pressed="${opt.part === p.id}">${p.s || p.t}</button>`).join('')}</div><button type="button" class="switch" role="switch" id="hard" aria-checked="${opt.hard}"><i></i>고난도만</button></div></header>`;
     main.innerHTML = `<div class="quiz">${bar}<div class="dots" id="dots"></div><div id="card"></div></div>`;
     $$('[data-p]').forEach(b => b.onclick = () => { opt.part = b.dataset.p; keyFn = null; quiz(u); });
     if ($('#hard')) $('#hard').onclick = () => { opt.hard = !opt.hard; keyFn = null; quiz(u); };
@@ -148,10 +162,10 @@
     function show() {
       cur = make(set[i]); dots();
       const p = u.parts.find(x => x.id === cur.part);
-      $('#card').innerHTML = `<article class="qcard"><div class="meta"><span class="tag">${p.t}</span><span class="tag ${cur.lv === 3 ? 'i3' : ''}">${LV[cur.lv]}</span>${cur.gen ? '<span class="tag i1">풀 때마다 숫자가 바뀌어요</span>' : ''}</div><div class="q" id="q" tabindex="-1">${cur.q}</div>${cur.fig ? `<div class="qfig">${cur.fig()}</div>` : ''}` +
-        (cur.gen ? `<form class="num" id="num"><div class="in"><input id="ans" type="text" inputmode="decimal" autocomplete="off" aria-label="답 (${cur.unit})" placeholder="답을 적어 주세요"><span>${cur.unit}</span></div><button class="pill dark">확인</button></form>`
-          : `<div class="opts ${cur.optFig ? 'figs' : ''}">${cur.show.map((o, k) => `<button type="button" class="opt" data-o="${k}" ${o.alt ? `aria-label="${k + 1}번 ${o.alt}"` : ''}><i>${k + 1}</i><span>${o.h}</span></button>`).join('')}</div>`) + `<div id="ex"></div></article>`;
-      if (cur.gen) { $('#num').onsubmit = e => { e.preventDefault(); if (cur.done) return next(); const raw = $('#ans').value.replace(/,/g, '').trim(), v = parseFloat(raw); if (!raw || isNaN(v)) { toast('숫자로 적어 주세요'); return $('#ans').focus(); } grade(Math.abs(v - cur.ans) < 1e-6); }; if (matchMedia('(pointer:fine)').matches && i) $('#ans').focus({ preventScroll: true }); }
+      $('#card').innerHTML = `<article class="qcard"><div class="meta"><span class="tag">${p.t}</span><span class="tag ${cur.lv === 3 ? 'i3' : ''}">${LV[cur.lv]}</span>${cur.gen ? '<span class="tag i1">풀 때마다 숫자가 바뀌어요</span>' : ''}</div><div class="q" id="q" tabindex="-1">${tx(cur.q)}</div>${cur.fig ? `<div class="qfig">${tx(val(cur.fig))}</div>` : ''}` +
+        (cur.gen ? ansBox(cur)
+          : `<div class="opts ${cur.optFig ? 'figs' : ''}">${cur.show.map((o, k) => `<button type="button" class="opt" data-o="${k}" ${o.alt ? `aria-label="${k + 1}번 ${o.alt}"` : ''}><i>${k + 1}</i><span>${tx(o.h)}</span></button>`).join('')}</div>`) + `<div id="ex"></div></article>`;
+      if (cur.gen) { bindAns($('#card'), cur, grade); if (matchMedia('(pointer:fine)').matches && i) $('#card input').focus({ preventScroll: true }); }
       else $$('.opt').forEach(b => b.onclick = () => answer(+b.dataset.o));
       if (i && !cur.gen) $('#q').focus({ preventScroll: true });
       if (i) { const t = $('#dots').getBoundingClientRect().top; if (t < 0) scrollBy({ top: t - 16 }); }
@@ -162,9 +176,8 @@
     }
     function grade(ok) {
       cur.done = true; res.push(ok); const id = kid(u, cur.id), s = S.q[id] = S.q[id] || { ok: 0, no: 0 }; ok ? s.ok++ : s.no++; const was = S.note[id]; if (ok) delete S.note[id]; else S.note[id] = 1; save();
-      const right = cur.gen ? `${cur.ans} ${cur.unit}` : `${cur.show.findIndex(o => o.ok) + 1}번`;
-      if (cur.gen) { $('#ans').readOnly = true; $('#num .pill').hidden = true; }
-      $('#ex').innerHTML = `<div class="ex ${ok ? 'ok' : 'no'}" role="status"><h3>${ok ? '맞았어요' : `정답은 ${right}${cur.gen && cur.unit === 'mL' ? '예요' : '이에요'}`}</h3><ol>${cur.ex.map(x => `<li>${x}</li>`).join('')}</ol></div><div class="next"><p>${ok ? was ? '틀린 문제에서 뺐어요.' : '' : '틀린 문제에 모아 두었어요.'}</p><button type="button" class="pill dark" id="nx">${i + 1 < set.length ? '다음 문제' : '결과 보기'}</button></div>`;
+      const right = cur.gen ? ansText(cur) : `${cur.show.findIndex(o => o.ok) + 1}번`;
+      $('#ex').innerHTML = `<div class="ex ${ok ? 'ok' : 'no'}" role="status"><h3>${ok ? '맞았어요' : `정답 ${right}`}</h3><ol>${cur.ex.map(x => `<li>${tx(x)}</li>`).join('')}</ol></div><div class="next"><p>${ok ? was ? '틀린 문제에서 뺐어요.' : '' : '틀린 문제에 모아 두었어요.'}</p><button type="button" class="pill dark" id="nx">${i + 1 < set.length ? '다음 문제' : '결과 보기'}</button></div>`;
       $('#nx').onclick = next; dots(); chrome(u, ids ? 'note' : 'quiz'); $('#nx').focus({ preventScroll: true });
       const r = $('#nx').getBoundingClientRect(), lim = innerHeight - (innerWidth <= 900 ? 110 : 24); if (r.bottom > lim) scrollBy({ top: r.bottom - lim });
     }
@@ -182,19 +195,21 @@
   function note(u) {
     const L = u.quiz.filter(q => S.note[kid(u, q.id)]);
     if (!L.length) { main.innerHTML = `<div class="quiz"><div class="empty"><h2>틀린 문제가 없어요</h2><p>문제를 풀다 틀리면 여기에 모여요. 다시 맞히면 저절로 빠져요.</p><a class="pill dark" href="#/${u.id}/quiz">문제 풀러 가기</a></div></div>`; return; }
-    main.innerHTML = `<div class="quiz"><header class="head"><h1>틀린 문제 ${L.length}개</h1><p>다시 맞히면 이 목록에서 저절로 빠져요.</p><div class="tools"><button type="button" class="pill dark" id="all">모두 다시 풀기</button></div></header><div class="list">${L.map(q => `<div class="nrow"><p>${strip(q.gen ? q.gen(Math.random).q : q.q)}</p><button type="button" class="pill sm" data-q="${q.id}">풀기</button></div>`).join('')}</div></div>`;
+    main.innerHTML = `<div class="quiz"><header class="head"><h1>틀린 문제 ${L.length}개</h1><p>다시 맞히면 이 목록에서 저절로 빠져요.</p><div class="tools"><button type="button" class="pill dark" id="all">모두 다시 풀기</button></div></header><div class="list">${L.map(q => `<div class="nrow"><p>${tx(strip(q.title || (q.gen ? q.gen(Math.random).q : q.q)))}</p><button type="button" class="pill sm" data-q="${q.id}">풀기</button></div>`).join('')}</div></div>`;
     $('#all').onclick = () => { quiz(u, shuffle(L.map(q => q.id))); scrollTo({ top: 0 }); };
     $$('[data-q]').forEach(b => b.onclick = () => { quiz(u, [b.dataset.q]); scrollTo({ top: 0 }); });
   }
 
   /* ── 주소 ── */
+  const ctx = { main, get S() { return S; }, save, stat, kid, I, $, toast, ansBox, bindAns, ansText };
   function route() {
     if (lab) { lab.destroy(); lab = null; } keyFn = null; main.onclick = null;
     const [, uid, view = 'read', sub] = location.hash.split('/'), u = STUDY.units.find(x => x.id === uid);
+    if (u && S.last !== u.id) { S.last = u.id; save(); }
     const v = u ? (['read', 'quiz', 'note'].includes(view) || (view === 'lab' && u.hasLab) ? view : 'read') : 'home';
     chrome(u, v); scrollTo({ top: 0, behavior: 'instant' });
-    document.title = (u ? { read: '요약', lab: '실험실', quiz: '문제', note: '틀린 문제' }[v] + ' · ' + u.t + ' — ' : '') + '공부방';
-    ({ home, read: () => read(u), lab: () => labView(u, sub), quiz: () => quiz(u), note: () => note(u) })[v]();
+    document.title = (u ? { read: u.lessons ? '개념' : '요약', lab: '실험실', quiz: '문제', note: '틀린 문제' }[v] + ' · ' + u.t + ' — ' : '') + '공부방';
+    ({ home, read: () => u.lessons ? (sub ? STUDY.lesson.show(ctx, u, sub) : STUDY.lesson.index(ctx, u)) : read(u), lab: () => labView(u, sub), quiz: () => quiz(u), note: () => note(u) })[v]();
   }
   addEventListener('hashchange', () => { route(); main.focus({ preventScroll: true }); });
   addEventListener('keydown', e => keyFn && keyFn(e));

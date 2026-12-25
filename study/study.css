@@ -214,6 +214,74 @@ button.opt:hover:not(:disabled){border-color:var(--ink)}
 .empty .pill{margin-top:22px}
 .toast{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:99px;font-size:15px;font-weight:550;box-shadow:var(--sh2);z-index:60;white-space:nowrap}
 
+/* 수식 */
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.25;margin:0 .16em;font-size:.92em}
+.fr i{font-style:normal;padding:0 .28em}.fr i:first-child{border-bottom:1.5px solid currentColor;padding-bottom:.06em}
+.rt{white-space:nowrap}.rt i{font-style:normal;border-top:1.5px solid currentColor;padding:0 .1em 0 .06em;margin-left:-.04em}
+.sg{border-top:1.5px solid currentColor;white-space:nowrap}
+.o{color:var(--warm);font-weight:700}.b{color:var(--cold);font-weight:700}.g{color:var(--ok);font-weight:700}
+.t.pt{font-family:var(--serif);font-size:16px;font-weight:600}
+.keys{display:flex;gap:6px}.keys .pill{padding:0;width:54px;font-size:19px}
+.pv{flex:1 0 100%;font-size:15px;color:var(--muted);min-height:1.7em;padding-left:20px}
+.num.sm{margin-top:14px;max-width:520px}.num.sm .in,.num.sm .pill{min-height:48px}.num.sm .keys .pill{width:48px}
+
+/* 단원 목록 */
+.side .lbl b{display:block;color:var(--ink);font-family:var(--serif);font-size:16.5px;font-weight:600}
+.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-top:16px}
+.units a{display:flex;flex-direction:column;align-items:flex-start;background:var(--card);border-radius:28px;padding:22px 26px 24px;box-shadow:var(--sh);transition:transform .15s}
+.units a:hover{transform:translateY(-2px)}
+.units b{font-family:var(--serif);font-size:21px;font-weight:600;letter-spacing:-.02em;margin-top:12px}
+.units p{color:var(--ink2);font-size:15px;margin-bottom:16px}.units .bar{width:100%;margin-top:auto}
+.cover{position:absolute;inset:18px;display:grid;place-items:center}.cover .fig{max-width:400px;max-height:100%}
+.toc{background:var(--card);border-radius:30px;box-shadow:var(--sh);padding:8px}
+.toc a{display:flex;gap:18px;align-items:center;padding:15px 20px;border-radius:24px;transition:background .12s}
+.toc a:hover{background:var(--soft)}
+.toc i{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-family:var(--serif);font-size:17px;font-weight:600;background:var(--soft);border:1px solid var(--line)}
+.toc i svg{width:17px;height:17px;stroke-width:2.6}.toc .done i{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.toc b{display:block;font-size:17.5px;font-weight:650;line-height:1.5}.toc small{font-size:15px;color:var(--muted)}
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.sheet>div{background:var(--card);border-radius:26px;box-shadow:var(--sh);padding:20px 26px}
+.sheet h3{font-size:18px}.sheet p{font-size:17px;line-height:2;margin-top:5px}
+#sheet header .switch{margin-left:auto}
+
+/* 개념 한 쪽 */
+.les{max-width:800px;margin:0 auto}
+.crumb{display:flex;justify-content:space-between;font-size:14.5px;color:var(--muted);margin-bottom:22px}.crumb a{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line2)}
+.lhead h1{font-size:clamp(28px,3.4vw,38px)}.hook{font-family:var(--serif);font-size:20px;color:var(--ink2);margin-top:8px}
+.les section,.les .lfig,.les .ltbl{margin-top:26px}
+.les section h2{font-size:21px;margin-bottom:10px}
+.lp{font-size:17px;line-height:1.95;margin-top:14px}.lhead+.lp{margin-top:26px}
+.def{background:var(--card);border:2px solid var(--ink);border-radius:30px;padding:24px 30px 26px}
+.def p{font-size:18px;line-height:2.05}.deff{max-width:380px;margin:14px auto 0}
+.wcard{background:var(--card);border-radius:32px;box-shadow:var(--sh2);padding:24px 26px}
+.wbox{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:26px;align-items:center}
+.wsvg{width:100%;height:auto;background:var(--soft);border-radius:24px;display:block;touch-action:pan-y}
+.wside{display:flex;flex-direction:column;gap:14px}
+.vals{margin:0;display:grid;gap:12px}.vals dt{font-size:14.5px;font-weight:650}.vals dd{margin:1px 0 0;font-size:17px;font-variant-numeric:tabular-nums}.vals dd b{font-family:var(--serif);font-size:21px;font-weight:600}
+.wside .ctl{padding:0}.wside .ctl label{font-size:15px}.wside .ctl output{font-size:18px}
+.wnote{font-size:15px;color:var(--ink2);line-height:1.7;padding-top:12px;border-top:1px solid var(--line)}
+.knob{fill:var(--ink);stroke:var(--card);stroke-width:3.5;cursor:grab;outline-offset:2px}.knob:focus-visible{outline:2.5px solid var(--ink)}
+.lfig{margin-left:auto;margin-right:auto;max-width:440px;background:var(--soft);border-radius:26px;padding:20px}.lfig figcaption{text-align:center;color:var(--muted);font-size:14.5px;margin-top:10px}
+.why ol{list-style:none;margin:0;padding:0;counter-reset:w}
+.why li{counter-increment:w;display:grid;grid-template-columns:32px minmax(0,1fr);gap:4px 14px;padding:16px 0;border-top:1px solid var(--line)}
+.why li:first-child{border-top:0}
+.why li:before{content:counter(w);width:32px;height:32px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:15px;font-weight:650;margin-top:1px}
+.why li p{font-size:17px;line-height:1.95}.why li.hasf{grid-template-columns:32px minmax(0,1fr) 300px;align-items:center}.why li.hasf:before{margin:0}
+.sf .fig .t,.exq .fig .t{font-size:16px}.sf .fig .t.pt,.exq .fig .t.pt{font-size:18px}
+.fig .t{paint-order:stroke;stroke:var(--soft);stroke-width:4px;stroke-linejoin:round}
+.sf{background:var(--soft);border-radius:22px;padding:12px}
+.ltbl{max-width:640px;margin-left:auto;margin-right:auto}.ltbl .tbl table{font-size:16px}.ltbl .tbl th,.ltbl .tbl td{padding:12px 10px}
+.exm,.chk{background:var(--card);border-radius:32px;box-shadow:var(--sh);padding:26px 30px}
+.exq{margin-top:12px}.exq p{font-size:17.5px;line-height:1.9;font-weight:550}.exq.hasf{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:center}.exq.hasf>div{background:var(--soft);border-radius:22px;padding:12px}
+.exs{list-style:none;margin:14px 0 0;padding:0}
+.exs li{padding:13px 0 13px 20px;border-left:3px solid var(--line2)}.exs li p{font-size:17px;line-height:1.95}.exs small{display:block;font-size:15px;color:var(--muted);line-height:1.8}
+.exa{margin-top:16px;padding:12px 24px;border-radius:99px;background:var(--mark);display:inline-block;font-size:16px}.exa b{font-size:18px;margin-left:8px}
+.exm .act{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px}.vs p{border-radius:24px;padding:16px 22px;font-size:17px;line-height:1.95}.vs small{display:block;font-size:14px;font-weight:650}
+.bad{background:var(--no-bg)}.bad small{color:var(--no)}.good{background:var(--ok-bg)}.good small{color:var(--ok)}
+.ck{padding:20px 0 6px;border-top:1px solid var(--line);margin-top:18px}.ck .exq{margin-top:0}.ck .ex{margin:6px 0 14px}
+.lend{display:flex;justify-content:space-between;gap:12px;margin-top:36px;flex-wrap:wrap}
+
 @media(max-width:1100px){.con{grid-template-columns:minmax(0,1fr) 290px;gap:22px}main{padding:44px 28px 80px}}
 @media(max-width:900px){
   .app{display:block}
@@ -245,5 +313,13 @@ button.opt:hover:not(:disabled){border-color:var(--ink)}
   .opts.figs{grid-template-columns:1fr 1fr}.figs .opt{grid-template-columns:1fr;gap:6px}
   .nrow{padding:14px 14px 14px 20px;gap:10px}
   .read3 b{font-size:20px}
+}
+@media(max-width:760px){
+  .wbox{grid-template-columns:1fr;gap:18px}.wcard{padding:18px 16px;border-radius:28px}.wcard h2{padding:0 6px}.wside{padding:0 6px}
+  .why li.hasf{grid-template-columns:32px minmax(0,1fr)}.sf{grid-column:1/-1;max-width:340px;width:100%;margin:6px auto 0}
+  .exm,.chk{padding:22px 20px;border-radius:28px}.exq.hasf{grid-template-columns:1fr}.exq.hasf>div{max-width:340px;width:100%;margin:0 auto}
+  .def{padding:20px 22px;border-radius:28px}.def p{font-size:17px}.vs{grid-template-columns:1fr}.hook{font-size:18px}
+  .toc a{padding:13px 12px;gap:14px}.units{grid-template-columns:1fr}.ltbl .tbl table{font-size:15px}
+  .lend .dark{flex:1}.num .in{flex:1 0 100%}.num.sm{max-width:none}.num .pill.dark{flex:1}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
