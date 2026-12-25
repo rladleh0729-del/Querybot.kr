@@ -2232,7 +2232,7 @@ function prkPlan(S){if(S.P)return S.P;const P=S.P=[],G=S.G=[],SG=S.sg=[],X=u=>S.
     swing(rides.find(q=>q.id==='viking'));merry(rides.find(q=>q.id==='merry'));
     // 롤러코스터: 궤도 · 승강장 · 울타리
     {const r=rides.find(q=>q.id==='comet');track(r,{col:'#e8455a',sec:railSec.map(q=>q&&[q[0],q[1],q[1]<-0.3?'#7a2a8a':'#e8455a']),tie:3,tieC:'#f2eef8',leg:11,legC:'#e6e2f0',bulb:true});
-      add(196,90,lod=>{const m=st();for(const [a,b] of [[91.4,94.6],[85.6,88.6]])box(m,180,a,212,b,H,1.1,c('#b8aed8'),{top:c('#e8e2f6')});for(const u of [181,196,211])for(const v of [86,94.2])box(m,u-0.25,v-0.25,u+0.25,v+0.25,H,5,c('#ffffff'));box(m,178,85,214,95.2,5,5.5,c('#7a2a8a'),{bottom:true,top:c('#b04ac0')});box(m,178,94.9,214,95.3,4.6,6.2,c('#ffcf4a'));});sign(r.n,196,5.4,95.45,0,14,1.3,'#3a1050','#ffd86a');
+      add(196,90,lod=>{const m=st();for(const [a,b] of [[91.4,94.6],[85.6,88.6]]){box(m,180,a,212,b,H,1.1,c('#b8aed8'),{top:c('#e8e2f6')});if(!lod)stat(180,a,212,b,0,1.1,'rail');}for(const u of [181,196,211])for(const v of [86,94.2])box(m,u-0.25,v-0.25,u+0.25,v+0.25,H,5,c('#ffffff'));box(m,178,85,214,95.2,5,5.5,c('#7a2a8a'),{bottom:true,top:c('#b04ac0')});box(m,178,94.9,214,95.3,4.6,6.2,c('#ffcf4a'));});sign(r.n,196,5.4,95.45,0,14,1.3,'#3a1050','#ffd86a');
       fence(152,95.6,262,95.6,'#7a2a8a',1.6);fence(150,8,150,95.6,'#7a2a8a',1.6);fence(150,95.6,152,95.6,'#7a2a8a',1.6);post(r,'#5a1a72');}
     // 통나무 배: 물길 · 산 · 나무
     {const r=rides.find(q=>q.id==='flume');track(r,{col:'#8a6238',two:true,sec:[[-1.25,0.45],[-1.25,-0.5],[-1.0,-0.42],[1.0,-0.42],[1.25,-0.5],[1.25,0.45]],leg:9,legC:'#7a5a3a'});
@@ -2341,12 +2341,8 @@ function medianPiece(i,j,di,dj,sp,v,c0,a,b,bridge){
   let body;
   if(bridge){box(m,L,0.62,0,0.32,MEDC.concD,{top:MEDC.conc});box(m,L,0.3,0.32,0.53,MEDC.conc);
     body=new Body({shape:'box',hw:v?0.32:L/2,hl:v?L/2:0.32,x:cx,z:cz,h:0.85,kind:'median',static:true});}
-  else{const hwm=sp.med-0.25;box(m,L,hwm*2,0,0.24,MEDC.curb,{top:MEDC.soil});
-    for(const s of [a,b])box(s+(s===a?0.18:-0.18),0.36,hwm*2+0.02,0,0.3,MEDC.nose);
-    const n=Math.max(1,Math.round((L-1.2)/8)),step=(L-1.2)/n,hid=hash2(i*2+di,j*2+dj,77);
-    for(let q=0;q<n;q++){const h=hash2(i*7+q,j*3+di,78),s=a+0.6+step*(q+0.5),fl=hid<0.35&&((q+Math.floor(hid*20))%4===1);
-      box(s,step-1.1,hwm*2-0.35,0.24,0.45+h*0.2,fl?MEDC.azalea[q%3]:MEDC.hedge[(q+Math.floor(hid*4))%4]);}
-    body=new Body({shape:'box',hw:v?hwm:L/2,hl:v?L/2:hwm,x:cx,z:cz,h:0.8,kind:'median',static:true});body.carOnly=true;body.hedge=[v?1:0,a+0.6,step];}
+  else{const hwm=sp.med-0.25,step=(L-1.2)/Math.max(1,Math.round((L-1.2)/8));   // 모습은 src/bed.js 가 충돌 몸을 보고 그린다
+    body=new Body({shape:'box',hw:v?hwm:L/2,hl:v?L/2:hwm,x:cx,z:cz,h:0.8,kind:'median',static:true});body.carOnly=true;body.hedge=[v?1:0,a+0.6,step];if(!CUR)BED0.push(body);}
   addStatic(body);
 }
 function streetTree(x,z,s,rd){const sp=trStreetSp(rd),H=trPut(x,SIDE_H,z,8.6*s/0.8*TR_H[sp],sp);if(CUR&&CUR.lod)return;
@@ -2378,7 +2374,7 @@ function busStops(i,j,di,dj){
     for(let q=0;q<5;q++){const a=hash2(i*7+q,j*5+dir,221),b=hash2(i*7+q,j*5+dir,222);if(b>.72)continue;const al=s-L/2+0.4+a*(L-2.8),[qx,qz]=P(3.185-q*0.002,al),sk=a>.7;grmPaper(st,qx,SIDE_H+1.05+b*1.25,qz,v?0:-side,v?side:0,sk?.17:.21,sk?.085:.3,sk?16+Math.floor(b*10.9):[0,1,4,6,7,8,12,15][Math.floor(b*10.9)],(a*7%1-.5)*(b<.15?.9:.22));}
     if(!ADL_OFF)adlBusStop(st,P,s,L,v,side,i,j,dir);else{const [x,z]=P(3.17,s+L/2-1.1);const gl=LB('glow',x,z),gc=new THREE.Color(1.6,1.5,1.25);   // 광고판 불빛 (안쪽 면)
       if(v)gl.face(x-side*0.0,SIDE_H+0.5,z-side*0.8,0,0,side,0,1,0,1.6,1.7,gc);else gl.face(x+side*0.8,SIDE_H+0.5,z,-side,0,0,0,1,0,1.6,1.7,gc);}
-    const [wx,wz]=P(3.25,s);addStatic(new Body({shape:'box',hw:v?0.1:L/2,hl:v?L/2:0.1,x:wx,z:wz,h:2.6,kind:'bench',static:true}));
+    const [wx,wz]=P(3.25,s);addStatic(new Body({shape:'box',hw:v?0.1:L/2,hl:v?L/2:0.1,x:wx,z:wz,h:2.6,kind:'bench',static:true}));{const [sx,sz]=P(2.96,s);addStatic(new Body({shape:'box',hw:v?0.28:1.8,hl:v?1.8:0.28,x:sx,z:sz,h:0.62,kind:'bench',static:true}));}   // 의자도
     const [px,pz]=P(0.45,s+L/2+0.66);addStatic(new Body({shape:'circle',r:0.1,x:px,z:pz,h:3,kind:'pole',static:true}));}
 }
 function gLamp(x,z,a){if(!inRealZ(x,z))addLamp(x,z,a);}
@@ -3372,10 +3368,10 @@ function trSkip(n){while(n-->0)Math.random();}
 function trPut(x,y,z,H,sp){const a=Math.round(x*8),b=Math.round(z*8);H*=.9+.22*hash2(a,b,402);
   (CUR?CUR.trees:TR0).push(x,y,z,H,hash2(a,b,401)*6.2832,sp,Math.floor(hash2(a,b,403)*6),hash2(a,b,404));return H;}
 function trMix(q,L){let s=0;for(let i=1;i<L.length;i+=2)s+=L[i];q*=s;for(let i=0;i<L.length;i+=2){q-=L[i+1];if(q<0)return L[i];}return L[0];}
-const TR_ST=[0,34,3,26,1,22,5,18],TR_PARK=[2,24,1,22,4,20,5,16,0,11,3,7],TR_HILL=[4,46,1,30,2,12,5,12],TR_H=[1,.98,.88,1.1,1,.82,1];
+const TR_ST=[0,34,3,26,1,22,5,18],TR_PARK=[2,24,1,22,4,20,5,16,0,11,3,7],TR_HILL=[4,46,1,30,2,12,5,12],TR_H=[1,.93,.8,1.08,.98,.82,1];
 function trAuto(x,z,s,y0){
   const a=Math.round(x*8),b=Math.round(z*8),q=hash2(a,b,405);let sp,k=8.2,bush=0;
-  if(inRealZ(x,z)){sp=trMix(q,TR_PARK);k=9.2;}
+  if(inRealZ(x,z)){sp=trMix(q,TR_PARK);k=8.7;}
   else{const i=bIdx(x),j=bIdx(z),B=i>=0&&j>=0&&i<NB&&j<NB?getBlock(i,j):null,t=B?B.type:'',M=hillAtB(i,j);
     if(M&&t!=='prk'&&t!=='mall'){const g=hash2(Math.floor(x/24),Math.floor(z/24),406);sp=g<.5?trMix(q,TR_HILL):g<.75?(q<.8?4:1):(q<.75?1:5);k=8.6;bush=.5;}   // 언덕: 소나무 숲 · 활엽수 숲이 얼룩덜룩
     else if(t==='mall'){if(y0>2){sp=trMix(q,[5,50,4,28,2,22]);k=5.6;}else{sp=hash2(i>>1,j>>1,407)<.6?1:5;k=y0>SIDE_H+.2?6.8:8;}}
@@ -3392,7 +3388,7 @@ function trReal(T,ox,oz,K){const tr=T.tr,n=Math.floor(tr.length/3),lod=!!(CUR&&C
   for(let i=0;i<n;i++){const X=tr[i*3],Z=tr[i*3+1],x=ox+X*K,z=oz+Z*K,s=tr[i*3+2]/100;let dx=0,dz=0,bd=(24/K)**2;
     for(let k=0;k<n;k++){if(k===i)continue;const p=tr[k*3]-X,q=tr[k*3+1]-Z,d=p*p+q*q;if(d<bd&&d>4e4){bd=d;dx=p;dz=q;}}
     const sp=dx||dz?Math.abs(dz)>Math.abs(dx)?TR_RNS[((Math.floor((x-1100)/500)+4)%8+8)%8]:TR_REW[((Math.floor((z-2300)/550)+2)%8+8)%8]:trMix(hash2(X,Z,405),TR_PARK);
-    if(!lod)trSkip(42);const H=trPut(x,SIDE_H,z,9.4*s*TR_H[sp],sp);
+    if(!lod)trSkip(42);const H=trPut(x,SIDE_H,z,8.7*s*TR_H[sp],sp);
     if(!lod)addStatic(new Body({shape:'circle',r:0.3*s,x,z,y:0,h:8,kind:'tree',static:true})).tH=H;}
   // 숲 · 산: 소나무 숲과 느티 · 단풍 숲이 덩어리로
   const ft=T.ft;if(ft)for(let i=0;i+2<ft.length;i+=3){const x=ox+ft[i]*K,z=oz+ft[i+1]*K,s=ft[i+2]/100,q=hash2(ft[i],ft[i+1],5),g=hash2(Math.floor(x/34),Math.floor(z/34),419);
@@ -3402,6 +3398,7 @@ function trReal(T,ox,oz,K){const tr=T.tr,n=Math.floor(tr.length/3),lod=!!(CUR&&C
 function trFar(Cq){const iN=Math.min(NB-1,Cq.i0+CH-1),jN=Math.min(NB-1,Cq.j0+CH-1);
   for(let i=Cq.i0;i<=iN;i++)for(let j=Cq.j0;j<=jN;j++){if(roadSeg(i,j,0,1)&&!inOldV(i,j))streetTrees(i,j,0,1);if(roadSeg(i,j,1,0)&&!inOldH(i,j))streetTrees(i,j,1,0);}
   if(realChunk(Cq)){const T=REAL.T.get(Cq.ci*1000+Cq.cj);if(T)trReal(T,(Cq.X0+Cq.X1)/2,(Cq.Z0+Cq.Z1)/2,.01);}}
+const BED0=[];
 var _rvS=_rvS||null;
 function rvSites(){if(_rvS)return _rvS;const L=[];
   [[50,'노을한강공원',0],[74,'달빛한강공원',1],[98,'버들한강공원',0]].forEach(([i0,name,flip],q)=>{
