@@ -131,7 +131,7 @@
   }
 
   /* ── 숫자·근호 답 칸 ── */
-  const ansText = x => (x.at != null ? tx(x.at) : x.ans) + (x.unit ? ' ' + x.unit : '');
+  const ansText = x => (x.at != null ? tx(x.at) : x.ans) + (x.unit ? (x.unit === '°' ? '' : ' ') + x.unit : '');
   const ansBox = (x, sm) => { const sym = /√|\{/.test(String(x.at ?? '')) || x.sym; return `<form class="num ${sm || ''}"><div class="in"><input type="text" ${sym ? 'inputmode="text"' : 'inputmode="decimal"'} autocomplete="off" aria-label="답${x.unit ? ` (${x.unit})` : ''}" placeholder="${sym ? '예: 3√2/2' : '답을 적어 주세요'}">${x.unit ? `<span>${x.unit}</span>` : ''}</div>${sym ? '<div class="keys"><button type="button" class="pill" data-key="√" aria-label="근호 넣기">√</button><button type="button" class="pill" data-key="/" aria-label="분수 줄 넣기">／</button></div>' : ''}<button class="pill dark">확인</button><p class="pv" aria-live="polite"></p></form>`; };
   function bindAns(el, x, done) {
     const f = $('.num', el), i = $('input', f), pv = $('.pv', f); let over = false;
