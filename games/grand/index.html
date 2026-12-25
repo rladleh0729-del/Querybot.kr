@@ -9004,7 +9004,10 @@ var MR={hold:false,force:/[#&]lock\b/.test(location.hash),off:/[#&]nolock\b/.tes
 function mrAuto(){if(MR.force)return false;const u=navigator.userActivation;return MR.off||manual||(!!u&&!u.hasBeenActive);}
 function mrOK(){if(mrAuto()){lockTried=true;return false;}if(MR.hold||document.hidden||!document.hasFocus()){lockTried=false;return false;}return true;}
 function mrFree(){try{if(document.pointerLockElement)document.exitPointerLock();}catch(e){}}
-addEventListener('keydown',e=>{if((e.code==='Escape'||e.key==='Escape')&&document.pointerLockElement){MR.hold=true;lockTried=false;mrFree();}},true);
+function mrEsc(e){if(e.code==='Escape'||e.key==='Escape'){MR.hold=true;lockTried=false;mrFree();}}   // 창(가방 · 가게 · 대화)을 ESC 로 닫을 때도 다시 안 잡는다
+addEventListener('keydown',mrEsc,true);addEventListener('keyup',mrEsc,true);
+{const x=document.exitPointerLock;if(x)document.exitPointerLock=function(){MR.me=performance.now();return x.call(document);};}   // 게임이 스스로 놓은 때를 적어 둔다
+document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&performance.now()-(MR.me||-1e9)>400){MR.hold=true;lockTried=false;}},true);   // 브라우저 · 앱이 ESC 를 먼저 먹어 키가 안 왔어도 사람이 놓은 것으로 본다
 addEventListener('pointerdown',e=>{if(e.isTrusted)MR.hold=false;},true);
 addEventListener('blur',mrFree);
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement&&(MR.hold||document.hidden||!document.hasFocus()||mrAuto())){lockTried=false;mrFree();}});
@@ -9017,6 +9020,7 @@ function setPaused(p){
   else{player.state='play';$('pause').hidden=true;lockTried=false;if(!touchMode)requestLock();}
 }
 $('resumeBtn').addEventListener('click',()=>setPaused(false));
+$('resumeBtn').addEventListener('keydown',e=>{if(e.repeat)e.preventDefault();});   // 스페이스 · 엔터를 누른 채 ESC 를 누르면 곧바로 계속되던 것 막기
 $('needSel').addEventListener('change',e=>{NEEDS.mode=+e.target.value|0;needsHUD(true);markDirty(true);});
 $('smClose').addEventListener('click',()=>closeShopMenu());
 {const r=$('sensR');r.value=sens;$('sensV').textContent=sens.toFixed(2);r.addEventListener('input',()=>{sens=+r.value;$('sensV').textContent=sens.toFixed(2);try{localStorage.setItem('gc_sens',sens);}catch(e){}});}
