@@ -82,3 +82,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## 글꼴
+- 첫 화면 제목: "Black Han Sans" (Zess Type) — SIL Open Font License 1.1, https://fonts.google.com/specimen/Black+Han+Sans . 첫 화면에 쓰는 글자만 뽑아 넣었다.
