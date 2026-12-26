@@ -342,3 +342,4 @@ button.opt:hover:not(:disabled){border-color:var(--ink)}
 .gh{font-size:15px;font-weight:650;color:var(--ink2);margin:34px 6px 0}.gh+.units{margin-top:12px}
 .nav.sub{padding-top:8px;padding-bottom:8px}
 .nrow .mt,.nrow .sys{font-size:.86em}
+.cl4.cl3{grid-template-columns:repeat(3,1fr);gap:8px}.cl3 b{font-family:var(--sans);font-size:14px}
