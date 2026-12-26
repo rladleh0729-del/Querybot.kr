@@ -343,3 +343,8 @@ button.opt:hover:not(:disabled){border-color:var(--ink)}
 .nav.sub{padding-top:8px;padding-bottom:8px}
 .nrow .mt,.nrow .sys{font-size:.86em}
 .cl4.cl3{grid-template-columns:repeat(3,1fr);gap:8px}.cl3 b{font-family:var(--sans);font-size:14px}
+sup{font-size:.66em;vertical-align:.52em;line-height:0}
+.pks{display:flex;flex-wrap:wrap;gap:8px}.pks .pill[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.vnv svg{width:100%;display:block;background:var(--soft);border-radius:24px}
+.def p:has(.fr),.sheet p:has(.fr){line-height:2.7}
+sub{font-size:.66em;vertical-align:-.25em;line-height:0}

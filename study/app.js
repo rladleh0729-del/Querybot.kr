@@ -147,7 +147,7 @@
   const opt = { part: 'all', hard: false };
   const LV = { 1: '기본', 2: '응용', 3: '고난도' };
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const strip = s => s.replace(/<div class="bogi">.*<\/div>/s, '').replace(/<\/?(?!(?:span|i|sub)\b)[a-z][^>]*>/gi, '');
+  const strip = s => s.replace(/<div class="bogi">.*<\/div>/s, '').replace(/<\/?(?!(?:span|i|sub|sup)\b)[a-z][^>]*>/gi, '');
   const make = q => { const x = Object.assign({}, q, q.gen ? q.gen(Math.random) : {}); if (!x.gen) { const o = typeof x.opts === 'function' ? x.opts() : x.opts, idx = x.fix ? o.map((_, i) => i) : shuffle(o.map((_, i) => i)); x.show = idx.map(i => ({ h: o[i], ok: i === x.a, alt: x.optAlt && x.optAlt[i] })); } return x; };
 
   function quiz(u, ids) {

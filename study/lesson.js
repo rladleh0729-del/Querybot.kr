@@ -4,6 +4,8 @@
 (function () {
   const tx = STUDY.T.tx;
   const key = s => tx(s).replace(/\[\[(.+?)\]\]/g, '<b class="kw">$1</b>');
+  /* 명조 제목에서는 아래 첨자 글자(₁)가 벌어져 보여 태그로 바꾼다 */
+  const hd = s => tx(s).replace(/[₀-₉]/g, c => `<sub>${'₀₁₂₃₄₅₆₇₈₉'.indexOf(c)}</sub>`);
   const val = f => typeof f === 'function' ? f() : f;
 
   function index(c, u, blank) {
@@ -18,10 +20,10 @@
 
   const R = {
     p: b => `<p class="lp">${key(b.h)}</p>`,
-    def: b => `<section class="def"><h2>${tx(b.t)}</h2>${[].concat(b.h).map(h => `<p>${key(h)}</p>`).join('')}${b.f ? `<div class="deff">${val(b.f)}</div>` : ''}</section>`,
+    def: b => `<section class="def"><h2>${hd(b.t)}</h2>${[].concat(b.h).map(h => `<p>${key(h)}</p>`).join('')}${b.f ? `<div class="deff">${val(b.f)}</div>` : ''}</section>`,
     fig: b => `<figure class="lfig">${val(b.f)}${b.cap ? `<figcaption>${tx(b.cap)}</figcaption>` : ''}</figure>`,
     w: (b, i) => `<section class="wcard">${b.t ? `<h2>${tx(b.t)}</h2>` : ''}<div class="wbox" data-w="${i}"></div></section>`,
-    why: b => `<section class="why"><h2>${tx(b.t || '왜 그럴까요')}</h2><ol>${b.s.map(s => `<li class="${s.f ? 'hasf' : ''}"><div><p>${key(s.h)}</p></div>${s.f ? `<div class="sf">${val(s.f)}</div>` : ''}</li>`).join('')}</ol></section>`,
+    why: b => `<section class="why"><h2>${hd(b.t || '왜 그럴까요')}</h2><ol>${b.s.map(s => `<li class="${s.f ? 'hasf' : ''}"><div><p>${key(s.h)}</p></div>${s.f ? `<div class="sf">${val(s.f)}</div>` : ''}</li>`).join('')}</ol></section>`,
     tbl: b => `<div class="ltbl">${tx(STUDY.fig.table(b.r, b.hot ?? -1))}</div>`,
     ex: (b, i) => `<section class="exm" data-ex="${i}"><header><span class="tag ${b.hard ? 'i3' : ''}">${b.hard ? '고난도 예제' : '예제'}</span></header><div class="exq ${b.f ? 'hasf' : ''}"><p>${key(b.q)}</p>${b.f ? `<div>${val(b.f)}</div>` : ''}</div><ol class="exs">${b.s.map(s => `<li hidden><p>${key(s[0])}</p>${s[1] ? `<small>${key(s[1])}</small>` : ''}</li>`).join('')}</ol><p class="exa" hidden>답 <b>${tx(b.a)}</b></p><div class="act"><button type="button" class="pill sm dark" data-step>${'풀이 한 줄 보기'}</button><button type="button" class="pill sm" data-all>풀이 모두 보기</button></div></section>`,
     trap: b => `<section class="trap2"><h2>${tx(b.t || '여기서 많이 틀려요')}</h2><div class="vs"><p class="bad"><small>틀린 풀이</small>${tx(b.bad)}</p><p class="good"><small>맞는 풀이</small>${tx(b.good)}</p></div>${b.h ? `<p class="lp">${key(b.h)}</p>` : ''}</section>`,
