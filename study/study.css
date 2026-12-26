@@ -397,3 +397,12 @@ sup.ri{font-size:.62em;margin-right:-.42em;position:relative;top:-.1em;line-heig
 .ltbl .tbl td.nm{white-space:nowrap;padding-left:4px;padding-right:4px}@media(max-width:820px){.ltbl .tbl:has(td.nm) table{font-size:13px}.ltbl .tbl:has(td.nm) th{padding-left:10px;padding-right:4px}}
 .ltbl .tbl:has(td.nm){overflow-x:auto}
 .exq>*,.qb>*,.why li>*{min-width:0}
+/* 핵심 용어 */
+.wg+.wg{margin-top:26px}.wg h3{font-size:17px;margin:0 8px 12px}.wg dl{margin:0;background:var(--card);border-radius:30px;box-shadow:var(--sh);padding:8px 28px}
+.wg dl>div{display:grid;grid-template-columns:210px minmax(0,1fr);gap:4px 24px;padding:14px 0;border-top:1px solid var(--line)}.wg dl>div:first-child{border-top:0}
+.wg dt{font-weight:650;font-size:17px;line-height:1.7}.wg dd{margin:0;font-size:16.5px;line-height:1.75;color:var(--ink2)}.wg dd a{white-space:nowrap;font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line2);margin-left:4px}.wg dd:has(.fr){line-height:2.4}
+.crumb{align-items:center;gap:8px 14px;flex-wrap:wrap}.crumb span{margin-left:auto}
+.wd{border:0;padding:0;margin:auto;background:var(--soft);color:var(--ink);border-radius:32px;width:min(720px,calc(100vw - 28px));max-height:min(780px,calc(100dvh - 40px));overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.3)}.wd[open]{display:flex;flex-direction:column}.wd::backdrop{background:rgba(20,20,18,.42)}
+.wd>header{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:22px 26px 12px}.wd>header h2{font-size:22px}.wdb{overflow:auto;padding:8px 20px 26px;overscroll-behavior:contain}.wd .wg dl{box-shadow:none;border:1px solid var(--line)}.wd .wg dl>div{grid-template-columns:180px minmax(0,1fr)}
+@media(max-width:760px){.wg dl{padding:6px 20px;border-radius:26px}.wg dl>div,.wd .wg dl>div{grid-template-columns:minmax(0,1fr)}.wg dt{font-size:16.5px}.wg dd{font-size:16px}.wd>header{padding:18px 20px 8px}.wd>header h2{font-size:19px}.wdb{padding:6px 14px 20px}}
+.side{scrollbar-width:thin}.brand{white-space:nowrap}
