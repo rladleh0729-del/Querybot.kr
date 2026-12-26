@@ -43,8 +43,8 @@
   /* 숫자·문자 뒤의 조사를 읽는 소리에 맞춘다: "x² + 2을" → "x² + 2를" */
   const tail = t => { t = t.replace(/[)\]\s]+$/, ''); if (t.endsWith('}')) { const i = t.lastIndexOf('{'); return tail(t.slice(i + 1, -1).replace(/<[^>]*>/g, '').split('/')[0]); } const c = t.slice(-1), h = c.charCodeAt(0) - 44032; if (h >= 0 && h < 11172) return h % 28 === 0 ? 0 : h % 28 === 8 ? 1 : 2; if (/⁻¹$/.test(t)) return 0; if (c === '′') return 2; if (/[₀-₉]/.test(c)) return [2, 1, 0, 2, 0, 0, 2, 1, 1, 0]['₀₁₂₃₄₅₆₇₈₉'.indexOf(c)]; return UP.includes(c) ? 2 : /[136780]/.test(c) ? ('178'.includes(c) ? 1 : 2) : /[lrLR]/.test(c) ? 1 : /[mnMN]/.test(c) ? 2 : 0; };
   const PAIR = { 을: ['을', '를'], 를: ['을', '를'], 은: ['은', '는'], 는: ['은', '는'], 이: ['이', '가'], 가: ['이', '가'], 과: ['과', '와'], 와: ['과', '와'], 으로: ['으로', '로'], 로: ['으로', '로'], 이에요: ['이에요', '예요'], 예요: ['이에요', '예요'], 이라: ['이라', '라'], 라: ['이라', '라'] };
-  /* 짧게 쓰는 표기: 2^[x + 1], a_[n], ∑[k = 1|n], vec[AB], root3[8] */
-  A.no = s => { for (let i = 0; i < 3; i++) s = s.replace(/_\[([^[\]]+)\]/g, '<sub>$1</sub>').replace(/root(\w)\[([^[\]]+)\]/g, '<sup class="ri">$1</sup>√($2)').replace(/vec\[([^[\]]+)\]/g, '<span class="vc">$1</span>').replace(/∑\[([^|[\]]+)\|([^[\]]+)\]/g, (_, a, b) => A.sm(a, b, '')).replace(/\^\[([^[\]]+)\]/g, '<sup>$1</sup>'); return s; };
+  /* 짧게 쓰는 표기: C[5|2] H[3|4] ∏[2|5], 2^[x + 1], a_[n], ∑[k = 1|n], vec[AB], root3[8] */
+  A.no = s => { s = s.replace(/([CHP∏])\[([^|[\]]+)\|([^[\]]+)\]/g, '<span class="nc"><sub>$2</sub>$1<sub>$3</sub></span>'); for (let i = 0; i < 3; i++) s = s.replace(/_\[([^[\]]+)\]/g, '<sub>$1</sub>').replace(/root(\w)\[([^[\]]+)\]/g, '<sup class="ri">$1</sup>√($2)').replace(/vec\[([^[\]]+)\]/g, '<span class="vc">$1</span>').replace(/∑\[([^|[\]]+)\|([^[\]]+)\]/g, (_, a, b) => A.sm(a, b, '')).replace(/\^\[([^[\]]+)\]/g, '<sup>$1</sup>'); return s; };
   A.fix = s => typeof s !== 'string' || s.includes('<svg') ? s : A.no(s).replace(/([0-9a-zA-Zπθαβγσω⁰¹²³⁴⁵⁶⁷⁸⁹₁₂₃₄₅₆₇₈₉₀′)}])((?:<\/[^>]+>|\]\])*)(이에요|예요|으로|이라|을|를|은|는|이|가|과|와|로|라)(?![가-힣])/g, (m, c, mid, j, i, S) => { const h = S.slice(0, i + 1), k = mid.includes('</i></span>') ? 1 : mid.includes('</sup>') ? (c === 'C' ? 0 : 2) : /\d k?m²?$/.test(h) ? 0 : /[\d>)}] k?g$/.test(h) ? 2 : tail(h); return c + mid + (PAIR[j][0] === '으로' ? (k === 2 ? '으로' : '로') : PAIR[j][k ? 0 : 1]); });
   /* 단원 전체의 글에 적용. 숫자가 바뀌는 문제는 만들 때마다 적용 */
   A.gen = f => { const g = r => { const x = f(r); return { sg: 1, ...x, at: x.at ?? A.sg(x.ans), q: A.fix(x.q), ex: x.ex.map(A.fix) }; }; return g; };
@@ -117,6 +117,9 @@
       svg: l => A.svg(W, H, l, S.join('') + T.join('')),
     }; return g;
   };
+  /* 정규분포: 높이와 넓이 */
+  A.npdf = (x, m = 0, s = 1) => Math.exp(-(((x - m) / s) ** 2) / 2) / (s * Math.sqrt(2 * Math.PI));
+  A.ncdf = z => { const n = 400, h = z / n; let t = 0; for (let i = 0; i < n; i++) t += (A.npdf(i * h) + 4 * A.npdf((i + .5) * h) + A.npdf((i + 1) * h)) * h / 6; return .5 + t; };
   /* 그림 속 분수 */
   A.tf = (x, y, s, n, d, c) => tt(x - 9, y, s, c, 'pt') + tt(x + 9, y - 10, n, c, 's') + ln([x + 2, y], [x + 16, y], c, 1.6) + tt(x + 9, y + 11, d, c, 's');
   /* 막대로 나타낸 확률분포 */

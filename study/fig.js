@@ -136,6 +136,6 @@ window.STUDY = window.STUDY || { units: [], add(u) { this.units.push(u); } };
       return `<svg class="mini" viewBox="0 0 144 116" aria-hidden="true">${arrow(x0, y0, 132, y0, 'var(--muted)', 1.8)}${arrow(x0, y0, x0, 14, 'var(--muted)', 1.8)}<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${txt(132, 110, xl, { a: 'end', c: 't xs' })}${txt(32, 14, yl, { a: 'start', c: 't xs' })}</svg>`;
     },
     /* 표. hot = 강조할 줄 번호(-1 이면 없음) */
-    table: (rows, hot) => `<div class="tbl"><table>${rows.map((r, i) => `<tr class="${i === hot ? 'hot' : ''}">${r.map((c, j) => j === 0 ? `<th scope="row">${c}</th>` : `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`,
+    table: (rows, hot) => `<div class="tbl"><table>${rows.map((r, i) => `<tr class="${i === hot ? 'hot' : ''}">${r.map((c, j) => j === 0 ? `<th scope="row">${c}</th>` : `<td${/^[\d.]{3,}$/.test(c) ? ' class="nm"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</table></div>`,
   };
 })();
