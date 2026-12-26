@@ -29,8 +29,11 @@
   /* 어느 단원인지 알려 주는 작은 줄. 모든 단원 화면의 제목 위에 둔다 */
   const where = u => `<p class="where">${name(u)}</p>`;
 
-  /* 학년과 과목이 같은 단원끼리 묶기. 순서는 언제나 같다(자리가 바뀌면 찾기 어렵다) */
-  const gk = u => `${u.grade} ${u.subject}`, groups = L => { const m = new Map(); L.forEach(u => m.set(gk(u), [...(m.get(gk(u)) || []), u])); return [...m]; };
+  /* 과목(수학, 과학)을 먼저 나누고, 그 안에서 이른 학년부터 놓는다. 순서는 언제나 같다(자리가 바뀌면 찾기 어렵다) */
+  const AREA = ['수학', '과학', '국어', '영어', '사회', '역사'], area = u => AREA.find(a => u.subject.includes(a)) || u.subject, course = u => u.subject === area(u) ? u.grade : `${u.grade} ${u.subject}`;
+  const year = u => { const m = /([초중고])(\d)(?:-(\d))?/.exec(u.grade) || []; return ({ 초: 0, 중: 6, 고: 9 }[m[1]] || 0) + +(m[2] || 0) + (m[3] || 0) / 10; }, rank = u => { const i = AREA.indexOf(area(u)); return i < 0 ? 99 : i; };
+  STUDY.units.sort((a, b) => rank(a) - rank(b) || year(a) - year(b));
+  const by = (L, f) => { const m = new Map(); L.forEach(u => m.set(f(u), [...(m.get(f(u)) || []), u])); return [...m]; }, shelves = () => by(STUDY.units, area).map(([a, L]) => [a, by(L, course)]);
 
   /* ── 메뉴 ── */
   const TABS = u => [['read', u.lessons ? '개념' : '요약'], ['lab', '실험실'], ['quiz', '문제'], ['note', '틀린 문제']].filter(t => t[0] !== 'lab' || u.hasLab);
@@ -39,7 +42,7 @@
     const cnt = { read: `${st.k}/${st.kt}`, lab: '', quiz: `${st.q}/${st.qt}`, note: st.note || '' };
     $('#side').innerHTML = `<a class="brand" href="#/" aria-label="공부방 홈"><img src="/ai/favicon.svg" alt="">QueryBot <span>공부방</span></a>
       <a class="nav ${!u ? 'on' : ''}" href="#/" ${!u ? 'aria-current="page"' : ''}>${I.home}공부방 홈</a>` +
-      groups(STUDY.units).map(([k, L]) => `<div class="lbl">${k}</div>` + L.map(x => x !== u ? `<a class="nav sub" href="#/${x.id}/read">${x.t}<em>${stat(x).pct ? stat(x).pct + '%' : ''}</em></a>` : `<div class="cur"><b>${x.t}</b>${TABS(x).map(([k, t]) => `<a class="nav ${view === k ? 'on' : ''}" ${view === k ? 'aria-current="page"' : ''} href="#/${x.id}/${k}">${I[k]}${t}<em>${cnt[k]}</em></a>`).join('')}</div>`).join('')).join('') +
+      shelves().map(([a, C]) => `<div class="area">${a}</div>` + C.map(([k, L]) => `<div class="lbl">${k}</div>` + L.map(x => x !== u ? `<a class="nav sub" href="#/${x.id}/read">${x.t}<em>${stat(x).pct ? stat(x).pct + '%' : ''}</em></a>` : `<div class="cur"><b>${x.t}</b>${TABS(x).map(([k, t]) => `<a class="nav ${view === k ? 'on' : ''}" ${view === k ? 'aria-current="page"' : ''} href="#/${x.id}/${k}">${I[k]}${t}<em>${cnt[k]}</em></a>`).join('')}</div>`).join('')).join('')).join('') +
       `<div class="foot"><div class="row"><span>${u ? u.t : '전체'} 진도</span><span>${st.pct}%</span></div><div class="bar"><i style="width:${st.pct}%"></i></div><div class="row"><button type="button" id="reset">기록 지우기</button><a href="/">QueryBot AI로 가기</a></div></div>`;
     /* 메뉴를 다시 그려도 보던 자리를 지키고, 지금 단원이 가려지면 보이게 한다 */
     side.scrollTop = top; const cr = $('.cur', side); if (cr) { const a = cr.getBoundingClientRect(), b = side.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) side.scrollTop += a.top - b.top - 90; }
@@ -61,12 +64,13 @@
   const prog = s => `<div class="pg"><span>개념 ${s.k}/${s.kt} · 문제 ${s.q}/${s.qt}</span><span>${s.pct}%</span></div><div class="bar" role="img" aria-label="진도 ${s.pct}%"><i style="width:${s.pct}%"></i></div>`;
   function home() {
     const u = STUDY.units.find(x => x.id === S.last), s = u && stat(u), wide = innerWidth > 900, next = u && u.lessons && u.concepts.find(x => !S.known[kid(u, x.id)]);
-    main.innerHTML = `<section class="hero"><h1>오늘은 무엇을 알아볼까요</h1><div class="find"><input type="search" id="find" autocomplete="off" placeholder="개념 찾기. 예: 판별식, 내분점" aria-label="개념 찾기"></div><div id="hits" role="status"></div></section>` +
+    main.innerHTML = `<section class="hero"><h1>오늘은 무엇을 알아볼까요</h1><div class="find"><input type="search" id="find" autocomplete="off" placeholder="개념 찾기. 예: 판별식, 내분점" aria-label="개념 찾기"></div><div id="hits" role="status"></div><nav class="jump" aria-label="과목으로 가기">${shelves().map(([a, C], i) => `<button type="button" class="pill sm" data-to="s${i}">${a} <em>${C.reduce((n, c) => n + c[1].length, 0)}단원</em></button>`).join('')}</nav></section>` +
       (u ? `<section class="unit"><div class="l"><p class="where">마지막으로 본 단원</p><h2>${u.t}</h2><p>${name(u)}</p><div class="prog">${prog(s)}</div>
         <div class="go"><a class="pill dark" href="#/${u.id}/${s.note ? 'note' : next && s.k ? 'read/' + next.id : s.k >= s.kt ? 'quiz' : 'read'}">${s.note ? `틀린 문제 ${s.note}개 다시 풀기` : s.k + s.q ? '이어서 하기' : '이 단원 열기'}</a>${u.hasLab ? `<a class="pill" href="#/${u.id}/lab">실험실 열기</a>` : ''}</div></div>
         ${wide ? `<div class="r">${u.hasLab ? '<canvas id="mini" role="img" aria-label="추를 올리고 내릴 때 부피가 변하는 기체 입자"></canvas>' : `<div class="cover">${val(u.cover)}</div>`}</div>` : ''}</section>` : '') +
-      groups(STUDY.units).map(([k, L]) => `<h2 class="gh">${k}</h2><div class="units">${L.map(x => `<a href="#/${x.id}/read"><span class="tag">${x.no}단원</span><b>${x.t}</b><p>${x.line}</p>${prog(stat(x))}</a>`).join('')}</div>`).join('') +
+      shelves().map(([a, C], i) => `<section class="shelf" id="s${i}"><header><h2>${a}</h2>${C.length > 1 ? `<nav class="jump" aria-label="${a} 학년으로 가기">${C.map((c, j) => `<button type="button" class="pill sm" data-to="s${i}c${j}">${c[0]}</button>`).join('')}</nav>` : ''}</header>` + C.map(([k, L], j) => `<h3 class="gh" id="s${i}c${j}">${k}</h3><div class="units">${L.map(x => `<a href="#/${x.id}/read"><span class="tag">${x.no}단원</span><b>${x.t}</b><p>${x.line}</p>${prog(stat(x))}</a>`).join('')}</div>`).join('') + '</section>').join('') +
       `<p class="more">기록은 이 브라우저에만 저장돼요. <a href="/">QueryBot AI로 가기</a></p>`;
+    $$('[data-to]').forEach(b => b.onclick = () => $('#' + b.dataset.to).scrollIntoView());
     const f = $('#find'), hits = $('#hits');
     f.oninput = () => { const q = f.value.trim(), L = find(q); hits.innerHTML = !q ? '' : L.length ? `<div class="toc">${L.map(({ u, c }) => `<a href="#/${u.id}/read${u.lessons ? '/' + c.id : ''}"><span><b>${tx(c.t)}</b><small>${u.grade} ${u.subject} · ${u.t}</small></span></a>`).join('')}</div>` : '<p class="none">찾은 개념이 없어요. 다른 낱말로 찾아보세요.</p>'; };
     f.onkeydown = e => { if (e.key === 'Enter') $('#hits a')?.click(); if (e.key === 'Escape') { f.value = ''; f.oninput(); } };

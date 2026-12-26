@@ -382,3 +382,8 @@ var{font-family:"Lora Variable",Georgia,serif;font-style:italic;font-size:1.05em
   .cl3 .fig .t{font-size:24px}
   .seg{flex-wrap:wrap;border-radius:26px;overflow:visible}
 }
+/* 과목 → 학년 */
+.side .area{padding:18px 14px 0;font-family:var(--serif);font-size:18px;font-weight:600;letter-spacing:-.02em}.nav+.area{margin-top:4px}.side .area~.area{margin-top:12px;border-top:1px solid var(--line);padding-top:20px}.side .area+.lbl{padding-top:6px}
+.shelf{margin-top:46px}.shelf,.gh{scroll-margin-top:22px}.jump{display:flex;gap:8px;flex-wrap:wrap}.jump em{font-style:normal;font-weight:500;color:var(--muted)}.hero .jump{justify-content:center;margin-top:16px}.shelf>header{display:flex;align-items:center;gap:10px 16px;margin:0 6px;flex-wrap:wrap}.shelf>header h2{font-size:28px}.shelf>header+.gh{margin-top:18px}.gh{font-family:var(--sans);letter-spacing:0}
+@media(max-width:900px){.side .area{display:none}.shelf{margin-top:36px}}
+@media(max-width:760px){.shelf>header h2{font-size:25px}.shelf>header+.gh{margin-top:14px}}
