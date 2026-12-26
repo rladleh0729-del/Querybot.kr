@@ -8,7 +8,7 @@
   const T = STUDY.T = {
     gcd,
     /* 그림(svg) 속 글자는 건드리지 않는다. ~AB = 윗줄 그은 선분 */
-    tx: s => String(s).split(/(<svg[\s\S]*?<\/svg>)/).map((p, i) => i % 2 ? p : p.replace(/\{([^{}]+?)\/([^{}\/]+)\}/g, (_, a, b) => `<span class="fr" role="math" aria-label="${(b + '분의 ' + a).replace(/~/g, '')}"><i>${a}</i><i>${b}</i></span>`)
+    tx: s => String(s).split(/(<svg[\s\S]*?<\/svg>)/).map((p, i) => i % 2 ? p : p.replace(/\{((?:<[^>]*>|[^{}<])+?)\/((?:<[^>]*>|[^{}\/<])+)\}/g, (_, a, b) => `<span class="fr" role="math" aria-label="${(b + '분의 ' + a).replace(/~|<[^>]*>/g, '')}"><i>${a}</i><i>${b}</i></span>`)
       .replace(/^[\s\S]*$/, root)
       .replace(/~([A-Z]{2})(?![^<]*">)/g, '<span class="sg">$1</span>').replace(/°(?=[가-힣])/g, '°\u2060')).join(''),
     /* 숫자 뒤 조사: J(12,'을','를') → "12를" */

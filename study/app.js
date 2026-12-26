@@ -28,6 +28,9 @@
   const lastUnit = () => STUDY.units.find(x => x.id === S.last) || STUDY.units[0];
   const name = u => `${u.grade} ${u.subject} ${u.no}단원`;
 
+  /* 학년과 과목이 같은 단원끼리 묶기. 지금 보는 과목이 먼저 */
+  const gk = u => `${u.grade} ${u.subject}`, groups = (L, cu) => { const m = new Map(); [...L].sort((a, b) => (gk(b) === gk(cu)) - (gk(a) === gk(cu))).forEach(u => m.set(gk(u), [...(m.get(gk(u)) || []), u])); return [...m]; };
+
   /* ── 메뉴 ── */
   const TABS = u => [['read', u.lessons ? '개념' : '요약'], ['lab', '실험실'], ['quiz', '문제'], ['note', '틀린 문제']].filter(t => t[0] !== 'lab' || u.hasLab);
   function chrome(u, view) {
@@ -36,7 +39,7 @@
     $('#side').innerHTML = `<a class="brand" href="/" aria-label="QueryBot 첫 화면"><img src="/ai/favicon.svg" alt="">QueryBot <span>공부방</span></a>
       <a class="nav ${!u ? 'on' : ''}" href="#/">${I.home}첫 화면</a>` +
       `<div class="lbl">${name(cu)}<b>${cu.t}</b></div>` + TABS(cu).map(([k, t]) => `<a class="nav ${u && view === k ? 'on' : ''}" ${u && view === k ? 'aria-current="page"' : ''} href="#/${cu.id}/${k}">${I[k]}${t}<em>${cnt[k]}</em></a>`).join('') +
-      `<div class="lbl">다른 단원</div>` + STUDY.units.filter(x => x !== cu).map(x => `<a class="nav" href="#/${x.id}/read">${x.t}<em>${x.grade} ${x.subject}</em></a>`).join('') +
+      groups(STUDY.units.filter(x => x !== cu), cu).map(([k, L]) => `<div class="lbl">${k}</div>` + L.map(x => `<a class="nav sub" href="#/${x.id}/read">${x.t}<em>${stat(x).pct ? stat(x).pct + '%' : ''}</em></a>`).join('')).join('') +
       `<div class="foot"><div class="row"><span>${cu.t} 진도</span><span>${st.pct}%</span></div><div class="bar"><i style="width:${st.pct}%"></i></div><button type="button" id="reset">기록 지우기</button></div>`;
     $('#tabs').innerHTML = [['', '첫 화면', 'home'], ...TABS(cu).map(([k, t]) => [cu.id + '/' + k, t, k])].map(([h, t, k]) => { const on = k === 'home' ? !u : u && view === k; return `<a href="#/${h}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${I[k]}<span>${t}</span></a>`; }).join('');
     /* 두 번 눌러야 지워진다(창을 띄우지 않으려고) */
@@ -52,7 +55,7 @@
         <div class="prog"><div><span>아는 개념 ${s.k}개 · 맞힌 문제 ${s.q}개</span><span>${s.pct}%</span></div><div class="bar"><i style="width:${s.pct}%"></i></div></div>
         <div class="go"><a class="pill dark" href="#/${u.id}/${s.note ? 'note' : s.k >= s.kt ? 'quiz' : 'read'}">${s.note ? `틀린 문제 ${s.note}개 다시 풀기` : started ? '이어서 하기' : '시작하기'}</a>${u.hasLab ? `<a class="pill" href="#/${u.id}/lab">실험실 열기</a>` : ''}</div></div>
         <div class="r">${u.hasLab ? '<canvas id="mini" role="img" aria-label="추를 올리고 내릴 때 부피가 변하는 기체 입자"></canvas>' : `<div class="cover">${val(u.cover)}</div>`}</div></section>
-      <div class="units">${rest.map(x => { const t = stat(x); return `<a href="#/${x.id}/read"><span class="tag">${name(x)}</span><b>${x.t}</b><p>${x.line}</p><div class="bar"><i style="width:${t.pct}%"></i></div></a>`; }).join('')}</div>
+      ${groups(rest, u).map(([k, L]) => `<h2 class="gh">${k}</h2><div class="units">${L.map(x => { const t = stat(x); return `<a href="#/${x.id}/read"><span class="tag">${x.no}단원</span><b>${x.t}</b><p>${x.line}</p><div class="bar"><i style="width:${t.pct}%"></i></div></a>`; }).join('')}</div>`).join('')}
       <p class="more">다른 단원도 하나씩 늘려 갈게요. 기록은 이 브라우저에만 저장돼요.</p>`;
     const c = $('#mini'); if (c) { lab = new STUDY.Lab(c, { mini: true, auto: true, n: 26 }); if (matchMedia('(prefers-reduced-motion: reduce)').matches) lab.running = false; }
   }
@@ -132,7 +135,7 @@
 
   /* ── 숫자·근호 답 칸 ── */
   const ansText = x => (x.at != null ? tx(x.at) : x.ans) + (x.unit ? (x.unit === '°' ? '' : ' ') + x.unit : '');
-  const ansBox = (x, sm) => { const sym = /√|\{/.test(String(x.at ?? '')) || x.sym; return `<form class="num ${sm || ''}"><div class="in"><input type="text" ${sym ? 'inputmode="text"' : 'inputmode="decimal"'} autocomplete="off" aria-label="답${x.unit ? ` (${x.unit})` : ''}" placeholder="${sym ? '예: 3√2/2' : '답을 적어 주세요'}">${x.unit ? `<span>${x.unit}</span>` : ''}</div>${sym ? '<div class="keys"><button type="button" class="pill" data-key="√" aria-label="근호 넣기">√</button><button type="button" class="pill" data-key="/" aria-label="분수 줄 넣기">／</button></div>' : ''}<button class="pill dark">확인</button><p class="pv" aria-live="polite"></p></form>`; };
+  const ansBox = (x, sm) => { const sym = /√|\{/.test(String(x.at ?? '')) || x.sym, ks = [x.sg && ['−', '음수 부호'], sym && ['√', '근호'], sym && ['/', '분수 줄']].filter(Boolean); return `<form class="num ${sm || ''}"><div class="in"><input type="text" ${sym ? 'inputmode="text"' : 'inputmode="decimal"'} autocomplete="off" aria-label="답${x.unit ? ` (${x.unit})` : ''}" placeholder="${sym ? '예: 3√2/2' : '답을 적어 주세요'}">${x.unit ? `<span>${x.unit}</span>` : ''}</div>${ks.length ? `<div class="keys">${ks.map(([k, t]) => `<button type="button" class="pill" data-key="${k}" aria-label="${t} 넣기">${k === '/' ? '／' : k}</button>`).join('')}</div>` : ''}<button class="pill dark">확인</button><p class="pv" aria-live="polite"></p></form>`; };
   function bindAns(el, x, done) {
     const f = $('.num', el), i = $('input', f), pv = $('.pv', f); let over = false;
     const see = () => { const v = i.value.trim(); pv.innerHTML = /[√/루]/.test(v) && !isNaN(STUDY.T.parse(v)) ? '이렇게 읽었어요: ' + tx(v.replace(/루트/g, '√').replace(/[^\d√+\-−/().\s]/g, '').replace(/^\(?([^()/+]+)\)?\/\(?([^()/+]+)\)?$/, '{$1/$2}')) : ''; };
@@ -144,7 +147,7 @@
   const opt = { part: 'all', hard: false };
   const LV = { 1: '기본', 2: '응용', 3: '고난도' };
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const strip = s => s.replace(/<div class="bogi">.*<\/div>/s, '').replace(/<[^>]+>/g, '');
+  const strip = s => s.replace(/<div class="bogi">.*<\/div>/s, '').replace(/<\/?(?!(?:span|i|sub)\b)[a-z][^>]*>/gi, '');
   const make = q => { const x = Object.assign({}, q, q.gen ? q.gen(Math.random) : {}); if (!x.gen) { const o = typeof x.opts === 'function' ? x.opts() : x.opts, idx = x.fix ? o.map((_, i) => i) : shuffle(o.map((_, i) => i)); x.show = idx.map(i => ({ h: o[i], ok: i === x.a, alt: x.optAlt && x.optAlt[i] })); } return x; };
 
   function quiz(u, ids) {
