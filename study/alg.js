@@ -30,9 +30,9 @@
   A.combs = A.memo((n, r) => A.perms(n, r).filter(a => a.every((v, i) => !i || a[i - 1] < v)));
 
   /* 숫자·문자 뒤의 조사를 읽는 소리에 맞춘다: "x² + 2을" → "x² + 2를" */
-  const tail = t => { t = t.replace(/[)\]\s]+$/, ''); if (t.endsWith('}')) { const i = t.lastIndexOf('{'); return tail(t.slice(i + 1, -1).replace(/<[^>]*>/g, '').split('/')[0]); } const c = t.slice(-1); return UP.includes(c) ? 2 : /[136780]/.test(c) ? ('178'.includes(c) ? 1 : 2) : /[lrLR]/.test(c) ? 1 : /[mnMN]/.test(c) ? 2 : 0; };
+  const tail = t => { t = t.replace(/[)\]\s]+$/, ''); if (t.endsWith('}')) { const i = t.lastIndexOf('{'); return tail(t.slice(i + 1, -1).replace(/<[^>]*>/g, '').split('/')[0]); } const c = t.slice(-1), h = c.charCodeAt(0) - 44032; if (h >= 0 && h < 11172) return h % 28 === 0 ? 0 : h % 28 === 8 ? 1 : 2; return UP.includes(c) ? 2 : /[136780]/.test(c) ? ('178'.includes(c) ? 1 : 2) : /[lrLR]/.test(c) ? 1 : /[mnMN]/.test(c) ? 2 : 0; };
   const PAIR = { 을: ['을', '를'], 를: ['을', '를'], 은: ['은', '는'], 는: ['은', '는'], 이: ['이', '가'], 가: ['이', '가'], 과: ['과', '와'], 와: ['과', '와'], 으로: ['으로', '로'], 로: ['으로', '로'], 이에요: ['이에요', '예요'], 예요: ['이에요', '예요'], 이라: ['이라', '라'], 라: ['이라', '라'] };
-  A.fix = s => typeof s !== 'string' || s.includes('<svg') ? s : s.replace(/([0-9a-zA-Z⁰¹²³⁴⁵⁶⁷⁸⁹)}])((?:<\/[^>]+>|\]\])*)(이에요|예요|으로|이라|을|를|은|는|이|가|과|와|로|라)(?![가-힣])/g, (m, c, mid, j, i) => { const h = s.slice(0, i + 1), k = /\d m²?$/.test(h) ? 0 : tail(h); return c + mid + (PAIR[j][0] === '으로' ? (k === 2 ? '으로' : '로') : PAIR[j][k ? 0 : 1]); });
+  A.fix = s => typeof s !== 'string' || s.includes('<svg') ? s : s.replace(/([0-9a-zA-Z⁰¹²³⁴⁵⁶⁷⁸⁹)}])((?:<\/[^>]+>|\]\])*)(이에요|예요|으로|이라|을|를|은|는|이|가|과|와|로|라)(?![가-힣])/g, (m, c, mid, j, i) => { const h = s.slice(0, i + 1), k = mid.includes('</i></span>') ? 1 : /\d m²?$/.test(h) ? 0 : tail(h); return c + mid + (PAIR[j][0] === '으로' ? (k === 2 ? '으로' : '로') : PAIR[j][k ? 0 : 1]); });
   /* 단원 전체의 글에 적용. 숫자가 바뀌는 문제는 만들 때마다 적용 */
   A.gen = f => { const g = r => { const x = f(r); return { sg: 1, ...x, at: x.at ?? A.sg(x.ans), q: A.fix(x.q), ex: x.ex.map(A.fix) }; }; return g; };
   A.unit = u => { const go = x => typeof x === 'string' ? A.fix(x) : Array.isArray(x) ? x.map(go) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, go(v)])) : x; STUDY.add(go(u)); };
