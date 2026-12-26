@@ -6232,6 +6232,53 @@ function thrDodge(hm,dt,x0,z0){const b=hm.body,k=Math.min(1,10*dt),dx0=x0+(b.vx-
 {const f=needsUpdate;needsUpdate=function(dt){f(dt);if((THRG.t-=dt)>0)return;THRG.t=.5;for(const c of cars){const b=c.body;if(c===player.car||!c.ai||c.dead)continue;if(b.thC>time-.2&&Math.hypot(b.vx,b.vz)<.5){if((c.thK=(c.thK||0)+.5)>1.4){c.thK=0;b.thG=time+3.5;THRG.gc++;}}else c.thK=0;}for(const h of humans)if(h.bk&&h!==player.h){const b=h.body;if(b.thC>time-.2&&Math.hypot(b.vx,b.vz)<.5){if((h.thK=(h.thK||0)+.5)>=1){h.thK=0;b.thG=time+1.5;}}else h.thK=0;}};}
 {const hook=()=>{if(window.GAME)Object.assign(window.GAME,{THRG});else setTimeout(hook,200);};setTimeout(hook,0);}   // 시험 훅
 //@@THRU_END
+//@@BKC_BEGIN
+// ============================================================
+// 자전거는 바퀴 끝까지 단단하다: 예전에는 탄 사람 몸통만 부딪혀 앞바퀴 · 바구니 · 뒷바퀴가 사람을 뚫었다
+//   달리는 자전거(시민 · 나) 를 길이 1.7m 의 막대로 보고 사람 · 다른 자전거 · 차와 밀어낸다. 시민은 부딪히면 멈추고 비켜 간다. 끄기 #nobkc
+// ============================================================
+var BKC={off:/nobkc/.test(location.hash),n:0,hit:0,L:[]};
+const BKC_F=.70,BKC_B=.62,BKC_R=.21;   // 앞 · 뒤 끝(바퀴 둥근 끝은 +R) · 굵기
+function bkcSeg(b,a,x,z){const s=Math.sin(a),c=Math.cos(a),t=clamp((x-b.x)*s+(z-b.z)*c,-BKC_B,BKC_F);return [b.x+s*t,b.z+c*t,t];}
+function bkcSay(h,T){if(!h.bkT||time-h.bkT>3.5){h.bkT=time;ifxBub(h,pick(T),1.4);return true;}return false;}
+function bkcStep(dt){if(BKC.off)return;const me=player.h,L=BKC.L,A=me&&!humans.includes(me)?[me,...humans]:humans;L.length=0;for(const h of A)if(h&&h.bk&&!h.down&&!h.body.inactive&&!h.body.swim)L.push(h);if(!L.length)return;
+  for(let i=0;i<L.length;i++){const H=L[i],S=H.bk,b=H.body,mine=H===me;if(mine&&S.mt)continue;
+    // --- 걷는 사람 ---
+    for(const h of A){if(h===H||h.bk||h.down||h.sit||h.bus||h.rag||h===me&&(player.car||player.ride||player.rag))continue;const q=h.body;if(q.inactive||Math.abs(q.x-b.x)>1.6||Math.abs(q.z-b.z)>1.6||q.y-b.y>.95||b.y-q.y>1.5)continue;
+      const [cx,cz,t]=bkcSeg(b,S.a,q.x,q.z);let dx=q.x-cx,dz=q.z-cz,d=Math.hypot(dx,dz);const R=BKC_R+q.r;if(d>=R)continue;
+      if(d<.02){dx=Math.cos(S.a);dz=-Math.sin(S.a);d=1;}const nx=dx/d,nz=dz/d,pen=R-Math.min(d,R),fast=Math.abs(S.v)>1,w=mine?(fast?.5:.12):fast?.35:h===me?.75:.55;BKC.n++;   // w: 사람이 밀려나는 몫
+      q.x+=nx*pen*w;q.z+=nz*pen*w;b.x-=nx*pen*(1-w);b.z-=nz*pen*(1-w);
+      const vx=b.vx-q.vx,vz=b.vz-q.vz,cl=vx*nx+vz*nz;if(cl>0){const k=cl*(fast?.45:.9);q.vx+=nx*k*.6;q.vz+=nz*k*.6;}
+      const al=nx*Math.sin(S.a)+nz*Math.cos(S.a),bv=b.vx*nx+b.vz*nz;if(bv>0){b.vx-=nx*bv;b.vz-=nz*bv;}   // 자전거는 사람 쪽으로 더 못 간다
+      if(al>.35&&S.v>0){const v0=S.v;S.v*=mine?.72:.55;if(!mine){const sd=nx*Math.cos(S.a)-nz*Math.sin(S.a);S.a+=(sd>.12?-1:1)*dt*1.1;S.v=Math.max(S.v,.45);S.bc=time;
+        if(v0>2.2){BKC.hit++;if(h===me){cam.shake=Math.max(cam.shake,.16);sndAct('thud',b.x,b.z)||AU.tone(130,.08,.1,'square');}}
+        if(h===me||v0>2.2)bkcSay(H,['😲','😣','🙏','앗!']);}}}
+    // --- 다른 자전거 ---
+    for(let j=i+1;j<L.length;j++){const K=L[j],o=K.body,T=K.bk;if(Math.abs(o.x-b.x)>2||Math.abs(o.z-b.z)>2||Math.abs(o.y-b.y)>1.2)continue;
+      let B=null,m=2*BKC_R+.12;for(const [P,pa,Q,qa,sg] of [[b,S.a,o,T.a,1],[o,T.a,b,S.a,-1]])for(const e of [BKC_F,0,-BKC_B]){const x=P.x+Math.sin(pa)*e,z=P.z+Math.cos(pa)*e,[cx,cz]=bkcSeg(Q,qa,x,z),dx=(cx-x)*sg,dz=(cz-z)*sg,d=Math.hypot(dx,dz);if(d<m&&d>.01){m=d;B=[dx/d,dz/d,2*BKC_R+.12-d];}}
+      if(!B)continue;const [nx,nz,p]=B;b.x-=nx*p*.5;b.z-=nz*p*.5;o.x+=nx*p*.5;o.z+=nz*p*.5;BKC.n++;
+      for(const [G,g,s] of [[S,b,1],[T,o,-1]]){const v=(g.vx*nx+g.vz*nz)*s;if(v>0){g.vx-=nx*v*s;g.vz-=nz*v*s;if((Math.sin(G.a)*nx+Math.cos(G.a)*nz)*s>.3&&G.v>.5)G.v*=.7;}}}
+    // --- 시민 자전거의 바퀴 끝과 차 (내 자전거는 원래 본다) ---
+    if(!mine)for(const c of cars){const q=c.body;if(q.inactive||Math.abs(q.x-b.x)>9||Math.abs(q.z-b.z)>9||Math.abs(q.y-b.y)>1.8)continue;
+      for(const e of [BKC_F,-BKC_B]){const x=b.x+Math.sin(S.a)*e,z=b.z+Math.cos(S.a)*e;if(!bkBox(c,x,z,BKC_R))continue;const C=Math.cos(q.a),Q=Math.sin(q.a),dx=x-q.x,dz=z-q.z,lx=dx*C-dz*Q,lz=dx*Q+dz*C,ox=q.hw+BKC_R-Math.abs(lx),oz=q.hl+BKC_R-Math.abs(lz);let nx,nz,p;
+        if(ox<oz){const s=lx<0?-1:1;nx=C*s;nz=-Q*s;p=ox;}else{const s=lz<0?-1:1;nx=Q*s;nz=C*s;p=oz;}
+        const cl=(q.vx-b.vx)*nx+(q.vz-b.vz)*nz,cs=Math.hypot(q.vx,q.vz);BKC.n++;if(cl>3.8&&cs>3.5){const kf=cs>9?.78:1.05;knockHuman(H,q.vx*kf,2.2+cs*.2,q.vz*kf,1);sndAct('thud',q.x,q.z)||AU.crash(.25,distToPlayer(q.x,q.z));if(c===player.car){crime(1,'reckless');alertPeds(q.x,q.z,25);}break;}
+        b.x+=nx*Math.min(p,.25);b.z+=nz*Math.min(p,.25);const v=b.vx*nx+b.vz*nz;if(v<0){b.vx-=nx*v;b.vz-=nz*v;}if(S.v>0&&Math.sin(S.a)*nx+Math.cos(S.a)*nz<-.3)S.v*=.5;}
+      if(H.down)break;}}}
+// --- 앞을 막고 선 사람: 1.4초 기다렸다가 살짝 물러난 뒤 빈 쪽으로 돌아간다 ---
+function bkcAhead(H){const S=H.bk,b=H.body,s=Math.sin(S.a),c=Math.cos(S.a),me=player.h,A=me&&!humans.includes(me)?[me,...humans]:humans;let B=null,m=1.75;for(const h of A){if(h===H||h.down||h===me&&(player.car||player.ride))continue;const q=h.body;if(q.inactive||Math.abs(q.y-b.y)>1.2)continue;const dx=q.x-b.x,dz=q.z-b.z,f=dx*s+dz*c,l=dx*c-dz*s;if(f>.3&&f<m&&Math.abs(l)<.62&&Math.hypot(q.vx,q.vz)<.8){m=f;B=q;}}return B;}
+function bkcRound(H,q){const S=H.bk,b=H.body,s=Math.sin(S.a),c=Math.cos(S.a),y=b.y,ok=(x,z)=>!insideStatic(x,z,y+.5,.32)&&Math.abs(groundH(x,z,y+.3)-y)<.2;
+  for(const r of [1.05,1.35])for(const d of [1,-1]){const P=[[q.x+c*d*r-s*.35,q.z-s*d*r-c*.35],[q.x+c*d*r+s*.7,q.z-s*d*r+c*.7],[q.x+c*d*r*.7+s*2.3,q.z-s*d*r*.7+c*2.3]];if(P.every(w=>ok(w[0],w[1])))return {t:0,i:0,P,bk:ok(b.x-s*1.35,b.z-c*1.35)?.95:0};}return null;}
+{const f=bkNpc;bkNpc=function(hm,dt){const S=hm.bk;if(BKC.off||!S)return f(hm,dt);const b=hm.body;
+  if(!S.by){f(hm,dt);if(hm.bk!==S)return;if(S.v<.45){const q=bkcAhead(hm);S.bw=q?(S.bw||0)+dt:0;if(S.bw>1.4){S.bw=.2;S.by=bkcRound(hm,q);if(S.by)bkcSay(hm,['🔔','🙂','😅']);}}else S.bw=0;return;}
+  const G=S.by;bkOld(S);hm.gait=0;hm.state='bike';G.t+=dt;if(G.t>8||b.swim||TLK&&TLK.open&&TLK.npc===hm){S.by=null;return;}
+  let vm=1.35;if(G.t<G.bk)vm=-.75;else{const w=G.P[G.i],dx=w[0]-b.x,dz=w[1]-b.z;if(Math.hypot(dx,dz)<.38||G.i&&dx*Math.sin(S.a)+dz*Math.cos(S.a)<0&&Math.hypot(dx,dz)<1){if(++G.i>=G.P.length){S.by=null;S.lo=S.loT=0;return;}}
+    const er=angDiff(S.a,Math.atan2(dx,dz)),y=clamp(er*3,-1.7,1.7);S.a+=y*dt;S.st+=(clamp(er,-.6,.6)-S.st)*Math.min(1,dt*6);if(Math.abs(er)>.8)vm=.55;
+    for(const c of cars){const o=c.body;if(!o.inactive&&Math.hypot(o.x-b.x,o.z-b.z)<6&&bkBox(c,b.x+Math.sin(S.a)*1.3,b.z+Math.cos(S.a)*1.3,.4))vm=0;}}
+  S.v+=clamp(vm-S.v,-2.6*dt,2*dt);if(S.a>Math.PI)S.a-=6.2831853;else if(S.a<-Math.PI)S.a+=6.2831853;hm.heading=S.a;b.vx=Math.sin(S.a)*S.v;b.vz=Math.cos(S.a)*S.v;S.ft+=clamp((S.v<.35?1:0)-S.ft,-3*dt,3*dt);S.ln+=(S.ft*.1-S.ln)*Math.min(1,dt*7);S.sp+=S.v*dt/BK_R;if(S.v>.3)S.cr+=S.v/BK_R/2.4*dt;S.stk=0;};}
+{const f=resolve;resolve=function(){f();if((BKC.k=(BKC.k|0)+1)<SUB)return;BKC.k=0;try{bkcStep(1/60);}catch(e){if(!BKC.err){BKC.err=String(e&&e.stack||e);BKC.off=true;console.warn('자전거 충돌',e);}}};}
+{const hook=()=>{if(window.GAME)Object.assign(window.GAME,{BKC});else setTimeout(hook,200);};setTimeout(hook,0);}   // 시험 훅
+//@@BKC_END
 function* chunkGen(Cq,lod){
   const {i0,j0}=Cq,iN=Math.min(NB,i0+CH-1),jN=Math.min(NB,j0+CH-1);
   seeded(hash2(Cq.ci,Cq.cj,35)*4294967296,()=>genRoads(Cq,lod));
@@ -31679,14 +31726,15 @@ function lkxShift(L,b,vF,kap){const w=b.hw,P=b.ref&&b.ref.P||{axle:1.35},o=_lkP,
   if(mx<t)t=Math.max(mx,l-2.4);if(mn>t)t=Math.min(mn,l+1.6,Math.max(mx,l));return clamp(t-l,-2.4,1.6);}
 function lkxReal(c){const b=c.body,fx=Math.sin(b.a),fz=Math.cos(b.a),vF=b.vx*fx+b.vz*fz;if(vF<2||!b.grounded){LKX.s=null;return null;}
   let L=LKX.s;if(L&&(L.c!==c||time-L.t>.3))L=null;
-  if(L){L.at=rlProject(L.e,L.d,b.x,b.z,L.at);if(L.at>=L.e.len-.6){if(!L.nx)L=null;else{const [f,g]=L.nx;L={e:f,d:g,k:L.nk,at:Math.max(0,rlProject(f,g,b.x,b.z,0)),t:time,o:L.o,to:L.to,n:0,c};lkxSet(L);}}}
+  if(L){L.at=rlProject(L.e,L.d,b.x,b.z,L.at);if(L.at>=L.e.len-.6){if(!L.nx)L=null;else{const [f,g]=L.nx;L={e:f,d:g,k:L.nk,at:Math.max(0,rlProject(f,g,b.x,b.z,0)),t:time,o:L.o,to:L.to,n:0,c,u:L.u};lkxSet(L);}}}
   if(L){const o=lkxPt(L,0,L.o,_lkP),e=-(b.x-o[0])*o[3]+(b.z-o[1])*o[2];if(Math.abs(e)>3.2||Math.abs(angDiff(Math.atan2(o[2],o[3]),b.a))>.9)L=null;}
   if(!L){L=lkxAcquire(b,fx,fz);if(!L){LKX.s=null;return null;}L.c=c;}
   if(!L.nx&&L.at>L.e.len-Math.max(6,rlR(rlEnd(L.e,L.d))+3)){LKX.s=null;return null;}   // 곧게 이어지는 길이 없는 끝: 손으로 돈다
   L.t=time;LKX.s=L;return lkxSteer(c,L,lkxPt,vF);}
 // 길 하나를 따라 핸들과 속도를 정한다. pt(L, 앞 거리, 옆으로 옮김, 담을 곳)
 //   앞바퀴 축이 차로 가운데를 밟게 한다(실제 기사처럼). 그러면 뒷바퀴는 저절로 안쪽으로 지나가 긴 차도 앞뒤가 고르게 남는다
-function lkxSteer(c,L,pt,vF){const b=c.body,o=_lkP,ax=c.P.axle,big=c.P.bus||b.hw>1.1,fx=Math.sin(b.a),fz=Math.cos(b.a),st=4,yw=[];
+function lkxSteer(c,L,pt,vF){const b=c.body,o=_lkP,ax=c.P.axle,big=c.P.bus||b.hw>1.1;if(!(L.u>0))L.u=big?1.15:1.05;   // 비어 있으면 아래 셈이 NaN 이 되어 차가 영영 못 움직인다
+  const fx=Math.sin(b.a),fz=Math.cos(b.a),st=4,yw=[];
   const Fx=b.x+fx*ax,Fz=b.z+fz*ax;let sF=ax;for(let i=0;i<3;i++){pt(L,sF,0,o);sF+=clamp((Fx-o[0])*o[2]+(Fz-o[1])*o[3],-4,4);}   // 앞바퀴 축에서 가장 가까운 자리
   pt(L,sF,0,o);const e=-(Fx-o[0])*o[3]+(Fz-o[1])*o[2],th=angDiff(b.a,Math.atan2(o[2],o[3]));if(Math.abs(th)>1.1||Math.abs(e)>4)return null;
   const pv=Math.max(0,vF)*.16;pt(L,sF+pv-1.6,0,o);const y0=Math.atan2(o[2],o[3]);pt(L,sF+pv+1.6,0,o);const kp=angDiff(y0,Math.atan2(o[2],o[3]))/3.2;
@@ -31695,7 +31743,7 @@ function lkxSteer(c,L,pt,vF){const b=c.body,o=_lkP,ax=c.P.axle,big=c.P.bus||b.hw
   for(let i=0;i<12;i++){const a=Math.abs(angDiff(yw[i],yw[i+1]))/st;if(i<4&&a>km)km=a;if(a>.004){const de=Math.atan(a*2*ax*(L.u||(big?1.2:1.05))),vs=Math.min(Math.sqrt(lim/a),Math.max(2.4,(c.P.s0||0)+(c.P.sv||24)*(c.P.steer*.92/de-1)));va=Math.min(va,Math.sqrt(vs*vs+2*dec*Math.max(0,i*st-ax-3)));}}
   if(--L.n<=0){L.n=6;L.to=pt===lkxPt?lkxShift(L,b,vF,kp):big&&Math.abs(kp)>.05?Math.sign(kp)*.28:0;}L.o+=clamp(L.to-L.o,-.024,.024);LKA.e=e-L.o;
   // 바퀴를 꺾은 만큼 다 돌지 않는 몫(미끄러짐)을 재서 더 꺾는다
-  const ka=vF>2?(b.w||0)/vF:0,ks=Math.tan(c.steer||0)/(2*ax);if(Math.abs(ka)>.012&&ka*ks>0)L.u+=(clamp(ks/ka,1,1.7)-L.u)*.04;else L.u=L.u||(big?1.15:1.05);
+  const ka=vF>2?(b.w||0)/vF:0,ks=Math.tan(c.steer||0)/(2*ax);if(Math.abs(ka)>.012&&ka*ks>0)L.u+=(clamp(ks/ka,1,1.7)-L.u)*.04;
   const ff=Math.atan(kp*2*ax),g=1/(1+Math.max(0,vF)*.035),de=ff*L.u+(th-ff)*g+Math.atan(1.25*(e-L.o)/(Math.max(0,vF)+1.5))-((b.w||0)-kp*vF)*.06,mx=c.P.steer/(1+Math.max(0,Math.abs(vF)-(c.P.s0||0))/(c.P.sv||24));
   LKX.va=va;LKX.slow=0;if(vF>va){LKX.slow=1;c.throttle=Math.min(c.throttle,0);c.brake=Math.max(c.brake,clamp((vF-va)*.3,.08,.75));}else if(vF>va-1.2&&c.throttle>0)c.throttle*=clamp((va-vF)/1.2,.1,1);
   LKA.act=Math.abs(e-L.o)>.25||km>.004?1:.5;return clamp(de/mx,-1,1);}
@@ -31716,6 +31764,8 @@ function lkxRamp(c){const b=c.body,y=b.y||0;if(LKX.off)return undefined;{const D
 {const f=xLKA;xLKA=function(c){let r;try{r=lkxRamp(c);}catch(e){if(!LKX.err){LKX.err=String(e&&e.stack||e);console.warn('램프 차선 맞춤',e);}}return r===undefined?f(c):r;};}
 {const f=realLKA;realLKA=function(c){if(LKX.off)return f(c);try{return lkxReal(c);}catch(e){if(!LKX.err){LKX.err=String(e&&e.stack||e);console.warn('차선 맞춤',e);}return f(c);}};}
 {const hook=()=>{if(window.GAME)Object.assign(window.GAME,{LKX,LKA});else setTimeout(hook,200);};setTimeout(hook,0);}   // 시험 훅
+// 안전망: 조종 값이 깨진 숫자면 0 으로 되돌린다 (앞바퀴가 사라지고 차가 멈춰 버리지 않게)
+{const f=vehicleForces;vehicleForces=function(car,h){if(!Number.isFinite(car.steer+car.steerIn+car.throttle+car.brake)){for(const k of ['steer','steerIn','throttle','brake'])if(!Number.isFinite(car[k]))car[k]=0;LKX.s=null;LKX.bad=(LKX.bad||0)+1;const b=car.body;if(!Number.isFinite(b.w))b.w=0;if(!Number.isFinite(car.spin))car.spin=0;}f(car,h);};}
 //@@LKX_END
 //@@BUSN_BEGIN
 // ============================================================
