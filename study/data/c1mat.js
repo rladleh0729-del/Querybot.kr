@@ -25,7 +25,7 @@
 
   const { tt, ln, col, svg } = A;
   const parts = () => { const M = [[3, 1, 4], [2, 0, 5]]; let s = `<rect x="66" y="42" width="190" height="42" rx="14" fill="${col('b')}" opacity=".14"/><rect x="138" y="36" width="46" height="106" rx="14" fill="${col('o')}" opacity=".16"/>`; M.forEach((r, i) => r.forEach((v, j) => s += tt(97 + j * 64, 63 + i * 52, v, 'k', 'pt'))); s += `<path d="M62 36q-14 52 0 106M260 36q14 52 0 106" fill="none" stroke="${col('k')}" stroke-width="2.4" stroke-linecap="round"/>` + tt(300, 63, '1행', 'b') + tt(161, 18, '2열', 'o') + tt(161, 164, '(1, 2) 성분은 1', 'm'); return svg(340, 180, '2행 3열 행렬. 가로줄이 행, 세로줄이 열', s); };
-  const how = () => { const c = (x, y, w, h, k) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${col(k)}" opacity=".16"/>`, br = (x, w) => `<path d="M${x} 26q-12 42 0 84M${x + w} 26q12 42 0 84" fill="none" stroke="${col('k')}" stroke-width="2.3" stroke-linecap="round"/>`, m = (x, L) => L.map((r, i) => r.map((v, j) => tt(x + 20 + j * 40, 48 + i * 42, v, 'k', 'pt')).join('')).join(''); return svg(400, 138, '앞 행렬의 1행과 뒤 행렬의 1열이 만나 곱의 1행 1열 성분이 된다', c(18, 30, 84, 36, 'b') + c(132, 28, 36, 82, 'o') + c(260, 30, 64, 36, 'g') + br(18, 80) + br(130, 80) + br(256, 136) + m(20, [['a', 'b'], ['c', 'd']]) + m(130, [['p', 'q'], ['r', 's']]) + tt(232, 68, '=', 'k', 'pt') + [['ap + br', 'aq + bs'], ['cp + dr', 'cq + ds']].map((r, i) => r.map((v, j) => tt(292 + j * 66, 48 + i * 42, v, !i && !j ? 'g' : 'k', 's')).join('')).join('')); };
+  const how = () => { const c = (x, y, w, h, k) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${col(k)}" opacity=".16"/>`, br = (x, w) => `<path d="M${x} 26q-12 42 0 84M${x + w} 26q12 42 0 84" fill="none" stroke="${col('k')}" stroke-width="2.3" stroke-linecap="round"/>`, m = (x, L) => L.map((r, i) => r.map((v, j) => tt(x + 20 + j * 40, 48 + i * 42, v, 'k', 'pt')).join('')).join(''); return svg(400, 138, '앞 행렬의 1행과 뒤 행렬의 1열이 만나 곱의 1행 1열 성분이 된다', c(18, 30, 84, 36, 'b') + c(132, 28, 36, 82, 'o') + c(260, 30, 64, 36, 'g') + br(18, 80) + br(130, 80) + br(256, 136) + m(20, [['a', 'b'], ['c', 'd']]) + m(130, [['p', 'q'], ['r', 's']]) + tt(232, 68, '=', 'k', 'pt') + [['ap + br', 'aq + bs'], ['cp + dr', 'cq + ds']].map((r, i) => r.map((v, j) => tt(292 + j * 66, 48 + i * 42, v, !i && !j ? 'g' : 'k', 'pt')).join('')).join('')); };
   const net = () => { const P = { P: [50, 90], Q: [170, 36], R: [170, 144], S: [290, 90] }, arc = (a, b, h) => { const [x, y] = P[a], [u, v] = P[b], mx = (x + u) / 2, my = (y + v) / 2, l = Math.hypot(u - x, v - y); return `<path d="M${x} ${y}Q${mx - (v - y) / l * h} ${my + (u - x) / l * h} ${u} ${v}" fill="none" stroke="${col('m')}" stroke-width="2.4"/>`; }; return svg(340, 180, 'P에서 Q로 2개, P에서 R로 1개, Q에서 S로 1개, R에서 S로 3개의 길', arc('P', 'Q', 16) + arc('P', 'Q', -16) + arc('P', 'R', 0) + arc('Q', 'S', 0) + arc('R', 'S', 28) + arc('R', 'S', 0) + arc('R', 'S', -28) + Object.entries(P).map(([k, [x, y]]) => `<circle cx="${x}" cy="${y}" r="17" fill="${col('k')}"/><text x="${x}" y="${y + 1}" text-anchor="middle" dominant-baseline="central" style="fill:var(--bg);stroke:none;font:600 16px var(--serif)">${k}</text>`).join('')); };
 
   const concepts = [
@@ -53,6 +53,7 @@
       { k: 'chk', g: [mk.lc, mk.solx, mk.sdm] }] },
 
     { id: 'mulm', part: 'b', t: '행렬의 곱셈', hook: '앞의 가로줄과 뒤의 세로줄을 만나게 해요', b: [
+      { k: 'p', h: '행렬의 곱셈은 같은 자리끼리 곱하지 않아요. 앞 행렬에서 [[가로줄 하나]], 뒤 행렬에서 [[세로줄 하나]]를 골라 차례로 곱하고, 그것을 더해서 한 칸을 만들어요. 칸을 눌러 어느 줄이 쓰였는지 확인해 보세요.' },
       { k: 'w', w: 'matmul', t: '결과의 네 칸을 눌러 보세요' },
       { k: 'def', t: '행렬의 곱셈', h: ['AB의 (i, j) 성분은 A의 [[제i행]]과 B의 [[제j열]]의 성분을 차례로 곱해 더한 값이에요.', 'A의 [[열의 수]]와 B의 [[행의 수]]가 같을 때만 곱할 수 있어요.'] },
       { k: 'fig', f: how, cap: '1행과 1열이 만나 (1, 1) 성분이 돼요' },
@@ -98,7 +99,7 @@
   ];
 
   A.unit({
-    id: 'c1mat', grade: '고1', subject: '공통수학1', no: 'Ⅳ', t: '행렬', line: '수를 표째로 더하고 곱해요', lead: '새로 생긴 단원이지만 계산 규칙은 몇 개뿐이에요. 곱셈에서 가로줄과 세로줄이 만나는 자리만 손에 익히면 돼요.', lessons: true, cover: how,
+    id: 'c1mat', grade: '고1', subject: '공통수학1', no: 'Ⅳ', t: '행렬', line: '수를 표째로 더하고 곱해요', lead: '새로 생긴 단원이지만 계산 규칙은 몇 개뿐이에요. 곱셈에서 가로줄과 세로줄이 만나는 자리만 손에 익히면 돼요.', lessons: true, core: ['what', 'mulm'], cover: how,
     parts: [{ id: 'a', t: '행렬의 뜻', d: '행과 열, 성분' }, { id: 'b', t: '행렬의 연산', d: '더하기, 곱하기, 거듭제곱' }],
     concepts, quiz,
     sheet: [['m × n 행렬', '[[행이 m개, 열이 n개]]'], ['(i, j) 성분', '[[제i행]]과 [[제j열]]이 만나는 수'], ['덧셈·뺄셈·실수배', '[[같은 자리의 성분끼리]]'], ['곱셈', '앞의 [[행]]과 뒤의 [[열]]을 곱해 더하기<br>앞의 열의 수 = [[뒤의 행의 수]]'], ['단위행렬', 'AE = EA = [[A]]'], ['거듭제곱', '[[두세 번 곱해 규칙 찾기]]<br>A² = kE이면 Aⁿ이 쉬워져요'], ['조심할 것', 'AB와 BA는 [[다를 수 있다]]<br>AB = O여도 [[A, B가 O가 아닐 수 있다]]']],

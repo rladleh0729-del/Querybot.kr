@@ -101,7 +101,6 @@
   W.inv = el => {
     const f = frame(el, 320, 300, '함수의 그래프와 그 역함수의 그래프', [['f 위의 점', B], ['역함수 위의 점', O]], [{ t: 'x의 값', min: 0, max: 4, step: .5, v: 3 }], '파랑은 f(x) = {1/2}x² (x ≥ 0)이에요. 두 점을 이은 선은 언제나 초록 직선 y = x와 직각으로 만나요. 두 그래프가 만나는 점이 어디에 있는지도 보세요.');
     f.on(() => { const a = f.val(0), b = a * a / 2, g = A.PL({ x: [-1, 8.6], y: [-1, 8.6], eq: 1, w: 320 }).line(1, -1, 0, { c: 'g', w: 2.2, dash: 1 }).fn(x => x * x / 2, { c: 'b', dom: [0, 4.2] }).fn(x => Math.sqrt(2 * x), { c: 'o', dom: [0, 8.6] }).seg([a, b], [b, a], { c: 'm', w: 2, dash: 1 }).pt(a, b, '', { c: 'b', r: 6 }).pt(b, a, '', { c: 'o', r: 6 }); put(f, g.svg('')); f.show(`<b>(${R2(a)}, ${R2(b)})</b>`, `<b>(${R2(b)}, ${R2(a)})</b>`); f.out(R2(a)); });
-    const n = el.querySelector('.wnote'); n.innerHTML = STUDY.T.tx(n.innerHTML);
   };
   W.rat = el => {
     const f = frame(el, 320, 300, '유리함수의 그래프와 두 점근선', [['함수의 식', K], ['점근선', O], ['정의역과 치역', B]], [{ t: 'k', min: -4, max: 4, v: 2 }, { t: 'p (좌우)', min: -3, max: 3, v: 1 }, { t: 'q (위아래)', min: -3, max: 3, v: 1 }], 'k의 부호가 바뀌면 곡선이 놓인 자리가 바뀌어요. 점근선이 만나는 점 (p, q)가 그래프의 중심이에요.');

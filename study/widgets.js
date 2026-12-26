@@ -2,7 +2,7 @@
 (function () {
   const D = Math.PI / 180, W = STUDY.W = {}, n1 = v => Math.round(v * 10) / 10, fx = (v, d = 2) => v.toFixed(d);
   const L = (a, b, c = 'var(--ink)', w = 2.8, dash) => `<path d="M${n1(a[0])} ${n1(a[1])}L${n1(b[0])} ${n1(b[1])}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none" ${dash ? 'stroke-dasharray="3 6"' : ''}/>`;
-  const X = (x, y, t, c = 'var(--ink)', cls = '') => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="middle" dominant-baseline="central" class="t ${cls}" style="fill:${c}">${t}</text>`;
+  const X = (x, y, t, c = 'var(--ink)', cls = '') => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="middle" dominant-baseline="central" class="t ${cls}${STUDY.T.vt(t)}" style="fill:${c}">${t}</text>`;
   const O = 'var(--warm)', B = 'var(--cold)', G = 'var(--ok)', K = 'var(--ink)', M = 'var(--muted)';
   const arc = (v, a, b, r, c, t) => { let s = Math.atan2(a[1] - v[1], a[0] - v[0]), d = Math.atan2(b[1] - v[1], b[0] - v[0]) - s; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return sweep(v, s, d, r, c, t); };
   const sweep = (v, s, d, r, c, t) => { const q = h => n1(v[0] + r * Math.cos(h)) + ' ' + n1(v[1] + r * Math.sin(h)), f = `A${r} ${r} 0 ${Math.abs(d) > Math.PI ? 1 : 0} ${d > 0 ? 1 : 0} ${q(s + d)}`, h = s + d / 2; return `<path d="M${n1(v[0])} ${n1(v[1])}L${q(s)}${f}Z" fill="${c}" opacity=".2"/><path d="M${q(s)}${f}" fill="none" stroke="${c}" stroke-width="2.2"/>` + (t ? X(v[0] + (r + 17) * Math.cos(h), v[1] + (r + 17) * Math.sin(h), t, c) : ''); };
@@ -10,7 +10,7 @@
 
   /* 틀: 그림 + 읽는 값 + 손잡이 */
   function frame(el, vw, vh, label, reads, sliders, note) {
-    el.innerHTML = `<svg class="wsvg" viewBox="0 0 ${vw} ${vh}" role="img" aria-label="${label}"></svg><div class="wside"><dl class="vals">${reads.map(([k, c]) => `<div><dt style="color:${c || 'var(--muted)'}">${STUDY.T.tx(k)}</dt><dd></dd></div>`).join('')}</dl>${sliders.map(s => `<div class="ctl"><label>${s.t}<output></output></label><input type="range" min="${s.min}" max="${s.max}" step="${s.step || 1}" value="${s.v}" aria-label="${s.t}"></div>`).join('')}${note ? `<p class="wnote">${note}</p>` : ''}</div>`;
+    el.innerHTML = `<svg class="wsvg" viewBox="0 0 ${vw} ${vh}" role="img" aria-label="${label}"></svg><div class="wside"><dl class="vals">${reads.map(([k, c]) => `<div><dt style="color:${c || 'var(--muted)'}">${STUDY.T.tx(k)}</dt><dd></dd></div>`).join('')}</dl>${sliders.map(s => `<div class="ctl"><label><span>${STUDY.T.tx(s.t)}</span><output></output></label><input type="range" min="${s.min}" max="${s.max}" step="${s.step || 1}" value="${s.v}" aria-label="${s.t}"></div>`).join('')}${note ? `<p class="wnote">${STUDY.T.tx(note)}</p>` : ''}</div>`;
     const S = el.querySelector('svg'), dd = [...el.querySelectorAll('dd')], R = [...el.querySelectorAll('input')], out = [...el.querySelectorAll('output')];
     return { S, R, val: i => +R[i].value, show: (...v) => v.forEach((x, i) => dd[i].innerHTML = STUDY.T.tx(x)), out: (...v) => v.forEach((x, i) => { out[i].textContent = x; R[i].setAttribute('aria-valuetext', x); }), on: f => { R.forEach(r => r.oninput = f); f(); } };
   }

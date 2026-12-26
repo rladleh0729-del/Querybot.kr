@@ -25,38 +25,51 @@
   let lab = null, keyFn = null, toastT = 0;
   const toast = s => { $('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = s; document.body.append(d); clearTimeout(toastT); toastT = setTimeout(() => d.remove(), 2200); };
 
-  const lastUnit = () => STUDY.units.find(x => x.id === S.last) || STUDY.units[0];
   const name = u => `${u.grade} ${u.subject} ${u.no}단원`;
+  /* 어느 단원인지 알려 주는 작은 줄. 모든 단원 화면의 제목 위에 둔다 */
+  const where = u => `<p class="where">${name(u)}</p>`;
 
-  /* 학년과 과목이 같은 단원끼리 묶기. 지금 보는 과목이 먼저 */
-  const gk = u => `${u.grade} ${u.subject}`, groups = (L, cu) => { const m = new Map(); [...L].sort((a, b) => (gk(b) === gk(cu)) - (gk(a) === gk(cu))).forEach(u => m.set(gk(u), [...(m.get(gk(u)) || []), u])); return [...m]; };
+  /* 학년과 과목이 같은 단원끼리 묶기. 순서는 언제나 같다(자리가 바뀌면 찾기 어렵다) */
+  const gk = u => `${u.grade} ${u.subject}`, groups = L => { const m = new Map(); L.forEach(u => m.set(gk(u), [...(m.get(gk(u)) || []), u])); return [...m]; };
 
   /* ── 메뉴 ── */
   const TABS = u => [['read', u.lessons ? '개념' : '요약'], ['lab', '실험실'], ['quiz', '문제'], ['note', '틀린 문제']].filter(t => t[0] !== 'lab' || u.hasLab);
   function chrome(u, view) {
-    const cu = u || lastUnit(), st = stat(cu);
+    const all = STUDY.units.map(stat), st = u ? stat(u) : { k: 0, q: 0, kt: 0, qt: 0, note: 0, pct: Math.round(all.reduce((a, s) => a + s.k + s.q, 0) / all.reduce((a, s) => a + s.kt + s.qt, 0) * 100) }, side = $('#side'), top = side.scrollTop;
     const cnt = { read: `${st.k}/${st.kt}`, lab: '', quiz: `${st.q}/${st.qt}`, note: st.note || '' };
-    $('#side').innerHTML = `<a class="brand" href="/" aria-label="QueryBot 첫 화면"><img src="/ai/favicon.svg" alt="">QueryBot <span>공부방</span></a>
-      <a class="nav ${!u ? 'on' : ''}" href="#/">${I.home}첫 화면</a>` +
-      `<div class="lbl">${name(cu)}<b>${cu.t}</b></div>` + TABS(cu).map(([k, t]) => `<a class="nav ${u && view === k ? 'on' : ''}" ${u && view === k ? 'aria-current="page"' : ''} href="#/${cu.id}/${k}">${I[k]}${t}<em>${cnt[k]}</em></a>`).join('') +
-      groups(STUDY.units.filter(x => x !== cu), cu).map(([k, L]) => `<div class="lbl">${k}</div>` + L.map(x => `<a class="nav sub" href="#/${x.id}/read">${x.t}<em>${stat(x).pct ? stat(x).pct + '%' : ''}</em></a>`).join('')).join('') +
-      `<div class="foot"><div class="row"><span>${cu.t} 진도</span><span>${st.pct}%</span></div><div class="bar"><i style="width:${st.pct}%"></i></div><button type="button" id="reset">기록 지우기</button></div>`;
-    $('#tabs').innerHTML = [['', '첫 화면', 'home'], ...TABS(cu).map(([k, t]) => [cu.id + '/' + k, t, k])].map(([h, t, k]) => { const on = k === 'home' ? !u : u && view === k; return `<a href="#/${h}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${I[k]}<span>${t}</span></a>`; }).join('');
+    $('#side').innerHTML = `<a class="brand" href="#/" aria-label="공부방 홈"><img src="/ai/favicon.svg" alt="">QueryBot <span>공부방</span></a>
+      <a class="nav ${!u ? 'on' : ''}" href="#/" ${!u ? 'aria-current="page"' : ''}>${I.home}공부방 홈</a>` +
+      groups(STUDY.units).map(([k, L]) => `<div class="lbl">${k}</div>` + L.map(x => x !== u ? `<a class="nav sub" href="#/${x.id}/read">${x.t}<em>${stat(x).pct ? stat(x).pct + '%' : ''}</em></a>` : `<div class="cur"><b>${x.t}</b>${TABS(x).map(([k, t]) => `<a class="nav ${view === k ? 'on' : ''}" ${view === k ? 'aria-current="page"' : ''} href="#/${x.id}/${k}">${I[k]}${t}<em>${cnt[k]}</em></a>`).join('')}</div>`).join('')).join('') +
+      `<div class="foot"><div class="row"><span>${u ? u.t : '전체'} 진도</span><span>${st.pct}%</span></div><div class="bar"><i style="width:${st.pct}%"></i></div><div class="row"><button type="button" id="reset">기록 지우기</button><a href="/">QueryBot AI로 가기</a></div></div>`;
+    /* 메뉴를 다시 그려도 보던 자리를 지키고, 지금 단원이 가려지면 보이게 한다 */
+    side.scrollTop = top; const cr = $('.cur', side); if (cr) { const a = cr.getBoundingClientRect(), b = side.getBoundingClientRect(); if (a.top < b.top || a.bottom > b.bottom) side.scrollTop += a.top - b.top - 90; }
+    $('#tabs').hidden = !u; $('#tabs').innerHTML = !u ? '' : [['', '홈', 'home'], ...TABS(u).map(([k, t]) => [u.id + '/' + k, t, k])].map(([h, t, k]) => { const on = k === 'home' ? !u : u && view === k; return `<a href="#/${h}" class="${on ? 'on' : ''}" ${on ? 'aria-current="page"' : ''}>${I[k]}<span>${t}</span></a>`; }).join('');
     /* 두 번 눌러야 지워진다(창을 띄우지 않으려고) */
     const rb = $('#reset'); let arm = false;
     rb.onclick = () => { if (!arm) { arm = true; rb.textContent = '정말 지울까요? 한 번 더'; setTimeout(() => { if (rb.isConnected) { arm = false; rb.textContent = '기록 지우기'; } }, 3500); return; } S = { known: {}, q: {}, note: {}, last: S.last }; save(); route(); toast('기록을 모두 지웠어요'); };
   }
 
   /* ── 첫 화면 ── */
+  const plain = h => String(h).replace(/<[^>]+>/g, ' ').replace(/\[\[|\]\]/g, ''), norm = t => plain(t).toLowerCase().replace(/\s+/g, '');
+  /* 개념 찾기: 제목 → 강조한 낱말 → 설명 순서로 점수를 준다 */
+  let bank = null;
+  function find(q) {
+    q = norm(q); if (!q) return [];
+    bank ||= STUDY.units.flatMap(u => u.concepts.map(c => { const body = u.lessons ? c.b.flatMap(b => [b.t, b.k === 'p' || b.k === 'def' ? b.h : ''].flat()).filter(Boolean).join(' ') : [c.d, ...c.pts].join(' '); return { u, c, t: norm(c.t), k: norm((body.match(/\[\[.+?\]\]/g) || []).join(' ')), s: norm([c.hook || '', body, u.t, (u.parts.find(p => p.id === c.part) || {}).t].join(' ')) }; }));
+    return bank.map(x => ({ x, n: (x.t === q ? 15 : x.t.startsWith(q) ? 9 : x.t.includes(q) ? 7 : 0) + (x.k.includes(q) ? 3 : 0) + (x.s.includes(q) ? 1 : 0) })).filter(r => r.n).sort((a, b) => b.n - a.n).slice(0, 8).map(r => r.x);
+  }
+  const prog = s => `<div class="pg"><span>개념 ${s.k}/${s.kt} · 문제 ${s.q}/${s.qt}</span><span>${s.pct}%</span></div><div class="bar" role="img" aria-label="진도 ${s.pct}%"><i style="width:${s.pct}%"></i></div>`;
   function home() {
-    const u = lastUnit(), s = stat(u), started = s.k + s.q > 0, rest = STUDY.units.filter(x => x !== u);
-    main.innerHTML = `<section class="hero"><h1>오늘은 무엇을 알아볼까요</h1><p>읽고, 직접 만져 보고, 한 문제씩 풀어요.</p></section>
-      <section class="unit"><div class="l"><span class="tag">${name(u)}</span><h2>${u.t}</h2><p>${u.line}. 개념 ${s.kt}개와 문제 ${s.qt}개가 있어요.</p>
-        <div class="prog"><div><span>아는 개념 ${s.k}개 · 맞힌 문제 ${s.q}개</span><span>${s.pct}%</span></div><div class="bar"><i style="width:${s.pct}%"></i></div></div>
-        <div class="go"><a class="pill dark" href="#/${u.id}/${s.note ? 'note' : s.k >= s.kt ? 'quiz' : 'read'}">${s.note ? `틀린 문제 ${s.note}개 다시 풀기` : started ? '이어서 하기' : '시작하기'}</a>${u.hasLab ? `<a class="pill" href="#/${u.id}/lab">실험실 열기</a>` : ''}</div></div>
-        <div class="r">${u.hasLab ? '<canvas id="mini" role="img" aria-label="추를 올리고 내릴 때 부피가 변하는 기체 입자"></canvas>' : `<div class="cover">${val(u.cover)}</div>`}</div></section>
-      ${groups(rest, u).map(([k, L]) => `<h2 class="gh">${k}</h2><div class="units">${L.map(x => { const t = stat(x); return `<a href="#/${x.id}/read"><span class="tag">${x.no}단원</span><b>${x.t}</b><p>${x.line}</p><div class="bar"><i style="width:${t.pct}%"></i></div></a>`; }).join('')}</div>`).join('')}
-      <p class="more">다른 단원도 하나씩 늘려 갈게요. 기록은 이 브라우저에만 저장돼요.</p>`;
+    const u = STUDY.units.find(x => x.id === S.last), s = u && stat(u), wide = innerWidth > 900, next = u && u.lessons && u.concepts.find(x => !S.known[kid(u, x.id)]);
+    main.innerHTML = `<section class="hero"><h1>오늘은 무엇을 알아볼까요</h1><div class="find"><input type="search" id="find" autocomplete="off" placeholder="개념 찾기. 예: 판별식, 내분점" aria-label="개념 찾기"></div><div id="hits" role="status"></div></section>` +
+      (u ? `<section class="unit"><div class="l"><p class="where">마지막으로 본 단원</p><h2>${u.t}</h2><p>${name(u)}</p><div class="prog">${prog(s)}</div>
+        <div class="go"><a class="pill dark" href="#/${u.id}/${s.note ? 'note' : next && s.k ? 'read/' + next.id : s.k >= s.kt ? 'quiz' : 'read'}">${s.note ? `틀린 문제 ${s.note}개 다시 풀기` : s.k + s.q ? '이어서 하기' : '이 단원 열기'}</a>${u.hasLab ? `<a class="pill" href="#/${u.id}/lab">실험실 열기</a>` : ''}</div></div>
+        ${wide ? `<div class="r">${u.hasLab ? '<canvas id="mini" role="img" aria-label="추를 올리고 내릴 때 부피가 변하는 기체 입자"></canvas>' : `<div class="cover">${val(u.cover)}</div>`}</div>` : ''}</section>` : '') +
+      groups(STUDY.units).map(([k, L]) => `<h2 class="gh">${k}</h2><div class="units">${L.map(x => `<a href="#/${x.id}/read"><span class="tag">${x.no}단원</span><b>${x.t}</b><p>${x.line}</p>${prog(stat(x))}</a>`).join('')}</div>`).join('') +
+      `<p class="more">기록은 이 브라우저에만 저장돼요. <a href="/">QueryBot AI로 가기</a></p>`;
+    const f = $('#find'), hits = $('#hits');
+    f.oninput = () => { const q = f.value.trim(), L = find(q); hits.innerHTML = !q ? '' : L.length ? `<div class="toc">${L.map(({ u, c }) => `<a href="#/${u.id}/read${u.lessons ? '/' + c.id : ''}"><span><b>${tx(c.t)}</b><small>${u.grade} ${u.subject} · ${u.t}</small></span></a>`).join('')}</div>` : '<p class="none">찾은 개념이 없어요. 다른 낱말로 찾아보세요.</p>'; };
+    f.onkeydown = e => { if (e.key === 'Enter') $('#hits a')?.click(); if (e.key === 'Escape') { f.value = ''; f.oninput(); } };
     const c = $('#mini'); if (c) { lab = new STUDY.Lab(c, { mini: true, auto: true, n: 26 }); if (matchMedia('(prefers-reduced-motion: reduce)').matches) lab.running = false; }
   }
 
@@ -65,7 +78,7 @@
   const kw = s => s.replace(/\[\[(.+?)\]\]/g, (_, w) => blank ? `<button type="button" class="kw" aria-label="가려진 낱말 보기">${w}</button>` : `<b class="kw">${w}</b>`);
   const IMP = { 3: '꼭 나와요', 2: '자주 나와요', 1: '알아 두면 좋아요' };
   function read(u) {
-    main.innerHTML = `<header class="head"><h1>${u.line}</h1><p>${u.lead}</p>
+    main.innerHTML = `<header class="head">${where(u)}<h1>${u.t}</h1><p class="line">${u.line}</p><p>${u.lead}</p>
       <div class="tools"><div class="seg" role="group" aria-label="차례">${u.parts.map(p => `<button type="button" data-go="${p.id}">${p.t}</button>`).join('')}</div>
       <button type="button" class="switch" role="switch" aria-checked="${blank}" id="blank"><i></i>빈칸 모드</button></div></header>` +
       u.parts.map(p => `<section class="part" id="${p.id}"><header><h2>${p.t}</h2><p>${p.d}</p></header>` + u.concepts.filter(c => c.part === p.id).map(c => {
@@ -94,7 +107,7 @@
   };
   function labView(u, mode) {
     mode = LAWS[mode] ? mode : 'boyle'; const L = LAWS[mode]; let pts = []; const done = [0, 0, 0];
-    main.innerHTML = `<header class="head"><h1>입자 실험실</h1><p>${L.lead}</p><div class="tools"><div class="seg" role="group" aria-label="실험 고르기">${Object.entries(LAWS).map(([k, x]) => `<button type="button" data-m="${k}" aria-pressed="${k === mode}">${x.name} · ${x.law}</button>`).join('')}</div></div></header>
+    main.innerHTML = `<header class="head">${where(u)}<h1>${u.t} 실험실</h1><p>${L.lead}</p><div class="tools"><div class="seg" role="group" aria-label="실험 고르기">${Object.entries(LAWS).map(([k, x]) => `<button type="button" data-m="${k}" aria-pressed="${k === mode}">${x.name} · ${x.law}</button>`).join('')}</div></div></header>
       <div class="lab"><section class="panel stage" aria-label="실린더"><canvas id="cv" role="img" aria-label="피스톤이 달린 실린더 속에서 움직이는 기체 입자 38개"></canvas><button type="button" class="pill sm pause" id="pause">${I.pause}멈추기</button>
         <div class="ctl"><label for="rg">${L.label}<output id="out"></output></label><input type="range" id="rg" min="${L.min}" max="${L.max}" step="${L.step}" value="${L.init}"></div></section>
       <section class="panel" aria-label="측정값과 그래프"><div class="read3"><div><span>압력</span><b id="rP"></b></div><div><span>${mode === 'boyle' ? '부피' : '온도'}</span><b id="r2"></b></div><div><span>${mode === 'boyle' ? '압력 × 부피' : '부피'}</span><b id="r3"></b></div></div>
@@ -156,16 +169,16 @@
     const rank = q => { const s = S.q[kid(u, q.id)]; return !s ? 0 : S.note[kid(u, q.id)] ? 1 : 2; };
     const set = ids ? ids.map(i => u.quiz.find(q => q.id === i)) : shuffle(pool).sort((a, b) => rank(a) - rank(b)).slice(0, 10).sort((a, b) => a.lv - b.lv);
     const res = []; let i = 0, cur = null;
-    const bar = ids ? `<header class="head"><h1>틀린 문제 다시 풀기</h1></header>` : `<header class="head"><h1>한 문제씩 풀어요</h1><div class="tools"><div class="seg" role="group" aria-label="범위"><button type="button" data-p="all" aria-pressed="${opt.part === 'all'}">전체</button>${u.parts.map(p => `<button type="button" data-p="${p.id}" aria-pressed="${opt.part === p.id}">${p.s || p.t}</button>`).join('')}</div><button type="button" class="switch" role="switch" id="hard" aria-checked="${opt.hard}"><i></i>고난도만</button></div></header>`;
+    const bar = ids ? `<header class="head">${where(u)}<h1>${u.t} 틀린 문제 풀기</h1></header>` : `<header class="head">${where(u)}<h1>${u.t} 문제</h1><p>모두 ${u.quiz.length}문제 가운데 ${set.length < 10 ? `${set.length}문제를` : '10문제씩'} 풀어요. 지금까지 ${stat(u).q}문제를 맞혔어요.</p><div class="tools"><div class="seg" role="group" aria-label="범위"><button type="button" data-p="all" aria-pressed="${opt.part === 'all'}">전체</button>${u.parts.map(p => `<button type="button" data-p="${p.id}" aria-pressed="${opt.part === p.id}">${p.s || p.t}</button>`).join('')}</div><button type="button" class="switch" role="switch" id="hard" aria-checked="${opt.hard}"><i></i>고난도만</button></div></header>`;
     main.innerHTML = `<div class="quiz">${bar}<div class="dots" id="dots"></div><div id="card"></div></div>`;
     $$('[data-p]').forEach(b => b.onclick = () => { opt.part = b.dataset.p; keyFn = null; quiz(u); });
     if ($('#hard')) $('#hard').onclick = () => { opt.hard = !opt.hard; keyFn = null; quiz(u); };
-    const dots = () => $('#dots').innerHTML = set.map((_, k) => `<i class="${k < res.length ? res[k] ? 'ok' : 'no' : k === i ? 'now' : ''}"></i>`).join('') + `<span>${Math.min(i + 1, set.length)} / ${set.length}</span>`;
+    const dots = () => $('#dots').innerHTML = set.map((_, k) => `<i class="${k < res.length ? res[k] ? 'ok' : 'no' : k === i ? 'now' : ''}"></i>`).join('') + `<span>${set.length}문제 중 ${Math.min(i + 1, set.length)}번째</span>`;
 
     function show() {
       cur = make(set[i]); dots();
       const p = u.parts.find(x => x.id === cur.part);
-      $('#card').innerHTML = `<article class="qcard"><div class="meta"><span class="tag">${p.t}</span><span class="tag ${cur.lv === 3 ? 'i3' : ''}">${LV[cur.lv]}</span>${cur.gen ? '<span class="tag i1">풀 때마다 숫자가 바뀌어요</span>' : ''}</div><div class="q" id="q" tabindex="-1">${tx(cur.q)}</div>${cur.fig ? `<div class="qfig">${tx(val(cur.fig))}</div>` : ''}` +
+      $('#card').innerHTML = `<article class="qcard"><div class="meta"><span class="tag">${p.t}</span><span class="lv l${cur.lv}"><i></i><i></i><i></i>${LV[cur.lv]}</span>${cur.gen ? '<span class="memo">풀 때마다 숫자가 바뀌어요</span>' : ''}</div><div class="q" id="q" tabindex="-1">${tx(cur.q)}</div>${cur.fig ? `<div class="qfig">${tx(val(cur.fig))}</div>` : ''}` +
         (cur.gen ? ansBox(cur)
           : `<div class="opts ${cur.optFig ? 'figs' : ''}">${cur.show.map((o, k) => `<button type="button" class="opt" data-o="${k}" ${o.alt ? `aria-label="${k + 1}번 ${o.alt}"` : ''}><i>${k + 1}</i><span>${tx(o.h)}</span></button>`).join('')}</div>`) + `<div id="ex"></div></article>`;
       if (cur.gen) { bindAns($('#card'), cur, grade); if (matchMedia('(pointer:fine)').matches && i) $('#card input').focus({ preventScroll: true }); }
@@ -197,14 +210,14 @@
 
   function note(u) {
     const L = u.quiz.filter(q => S.note[kid(u, q.id)]);
-    if (!L.length) { main.innerHTML = `<div class="quiz"><div class="empty"><h2>틀린 문제가 없어요</h2><p>문제를 풀다 틀리면 여기에 모여요. 다시 맞히면 저절로 빠져요.</p><a class="pill dark" href="#/${u.id}/quiz">문제 풀러 가기</a></div></div>`; return; }
-    main.innerHTML = `<div class="quiz"><header class="head"><h1>틀린 문제 ${L.length}개</h1><p>다시 맞히면 이 목록에서 저절로 빠져요.</p><div class="tools"><button type="button" class="pill dark" id="all">모두 다시 풀기</button></div></header><div class="list">${L.map(q => `<div class="nrow"><p>${tx(strip(q.title || (q.gen ? q.gen(Math.random).q : q.q)))}</p><button type="button" class="pill sm" data-q="${q.id}">풀기</button></div>`).join('')}</div></div>`;
+    if (!L.length) { main.innerHTML = `<div class="quiz"><header class="head">${where(u)}<h1>${u.t} 틀린 문제</h1></header><div class="empty"><h2>아직 없어요</h2><p>문제를 풀다 틀리면 여기에 모여요. 다시 맞히면 저절로 빠져요.</p><a class="pill dark" href="#/${u.id}/quiz">문제 풀러 가기</a></div></div>`; return; }
+    main.innerHTML = `<div class="quiz"><header class="head">${where(u)}<h1>${u.t} 틀린 문제 ${L.length}개</h1><p>다시 맞히면 이 목록에서 저절로 빠져요.</p><div class="tools"><button type="button" class="pill dark" id="all">모두 다시 풀기</button></div></header><div class="list">${L.map(q => `<div class="nrow"><p>${tx(strip(q.title || (q.gen ? q.gen(Math.random).q : q.q)))}</p><button type="button" class="pill sm" data-q="${q.id}">풀기</button></div>`).join('')}</div></div>`;
     $('#all').onclick = () => { quiz(u, shuffle(L.map(q => q.id))); scrollTo({ top: 0 }); };
     $$('[data-q]').forEach(b => b.onclick = () => { quiz(u, [b.dataset.q]); scrollTo({ top: 0 }); });
   }
 
   /* ── 주소 ── */
-  const ctx = { main, get S() { return S; }, save, stat, kid, I, $, toast, ansBox, bindAns, ansText };
+  const ctx = { where, name, main, get S() { return S; }, save, stat, kid, I, $, toast, ansBox, bindAns, ansText };
   function route() {
     if (lab) { lab.destroy(); lab = null; } keyFn = null; main.onclick = null;
     const [, uid, view = 'read', sub] = location.hash.split('/'), u = STUDY.units.find(x => x.id === uid);

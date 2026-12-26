@@ -39,7 +39,7 @@
   A.unit = u => { const go = x => typeof x === 'string' ? A.fix(x) : Array.isArray(x) ? x.map(go) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, go(v)])) : x; STUDY.add(go(u)); };
 
   const col = c => ({ o: 'var(--warm)', b: 'var(--cold)', g: 'var(--ok)', k: 'var(--ink)', m: 'var(--muted)', l: 'var(--line2)' })[c || 'k'];
-  const tt = (x, y, t, c, cls = '', an = 'middle') => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${an}" dominant-baseline="central" class="t ${cls}" style="fill:${col(c)}">${t}</text>`;
+  const tt = (x, y, t, c, cls = '', an = 'middle') => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${an}" dominant-baseline="central" class="t ${cls}${STUDY.T.vt(t)}" style="fill:${col(c)}">${t}</text>`;
   const ln = (a, b, c, w = 2.4, d) => `<path d="M${n1(a[0])} ${n1(a[1])}L${n1(b[0])} ${n1(b[1])}" stroke="${col(c)}" stroke-width="${w}" stroke-linecap="round" fill="none" ${d ? 'stroke-dasharray="3 6"' : ''}/>`;
   A.svg = (w, h, label, s) => `<svg class="fig" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${s}</svg>`; A.tt = tt; A.ln = ln; A.col = col;
 

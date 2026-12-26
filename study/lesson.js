@@ -10,8 +10,9 @@
 
   function index(c, u, blank) {
     const S = c.S, st = c.stat(u), next = u.concepts.find(x => !S.known[c.kid(u, x.id)]) || u.concepts[0]; let no = 0;
-    c.main.innerHTML = `<header class="head"><h1>${u.line}</h1><p>${u.lead}</p><div class="tools"><a class="pill dark" href="#/${u.id}/read/${next.id}">${st.k ? st.k < st.kt ? '이어서 배우기' : '처음부터 다시 보기' : '첫 개념부터 시작하기'}</a>${u.sheet ? '<button type="button" class="pill" id="toSheet">공식만 모아 보기</button>' : ''}</div></header>` +
-      u.parts.map(p => `<section class="part"><header><h2>${p.t}</h2><p>${p.d}</p></header><div class="toc">${u.concepts.filter(x => x.part === p.id).map(x => { no++; const on = S.known[c.kid(u, x.id)]; return `<a href="#/${u.id}/read/${x.id}" class="${on ? 'done' : ''}"><i>${on ? c.I.ok : no}</i><span><b>${tx(x.t)}</b><small>${tx(x.hook)}</small></span></a>`; }).join('')}</div></section>`).join('') +
+    const core = u.core || [];
+    c.main.innerHTML = `<header class="head uh"><div>${c.where(u)}<h1>${u.t}</h1><p class="line">${u.line}</p><p>${u.lead}</p><div class="tools"><a class="pill dark" href="#/${u.id}/read/${next.id}">${st.k ? st.k < st.kt ? '이어서 배우기' : '처음부터 다시 보기' : '첫 개념부터 시작하기'}</a><a class="pill" href="#/${u.id}/quiz">문제 풀기</a>${u.sheet ? '<button type="button" class="pill" id="toSheet">공식만 모아 보기</button>' : ''}</div></div>${u.cover ? `<div class="hc" aria-hidden="true">${val(u.cover)}</div>` : ''}</header>${core.length ? '<p class="coren"><em class="core">핵심</em> 표시는 다른 개념을 배울 때도 계속 쓰이는 것이에요. 시간이 없으면 이것부터 보세요.</p>' : ''}` +
+      u.parts.map(p => `<section class="part"><header><h2>${p.t}</h2><p>${p.d}</p><span class="pn">${u.concepts.filter(x => x.part === p.id && S.known[c.kid(u, x.id)]).length}/${u.concepts.filter(x => x.part === p.id).length} 배움</span></header><div class="toc">${u.concepts.filter(x => x.part === p.id).map(x => { no++; const on = S.known[c.kid(u, x.id)]; return `<a href="#/${u.id}/read/${x.id}" class="${on ? 'done' : ''}"><i>${on ? c.I.ok : no}</i><span><b>${tx(x.t)}${core.includes(x.id) ? ' <em class="core">핵심</em>' : ''}</b><small>${tx(x.hook)}</small></span></a>`; }).join('')}</div></section>`).join('') +
       (u.sheet ? `<section class="part" id="sheet"><header><h2>공식 한눈에</h2><p>시험 직전에 훑어보세요</p><button type="button" class="switch" role="switch" aria-checked="${!!blank}" id="blank"><i></i>빈칸 모드</button></header><div class="sheet">${u.sheet.map(x => `<div><h3>${tx(x[0])}</h3><p>${tx(x[1]).replace(/\[\[(.+?)\]\]/g, (_, w) => blank ? `<button type="button" class="kw" aria-label="가려진 공식 보기">${w}</button>` : `<b class="kw">${w}</b>`)}</p></div>`).join('')}</div></section>` : '');
     const ts = c.$('#toSheet'); if (ts) ts.onclick = () => c.$('#sheet').scrollIntoView();
     const b = c.$('#blank'); if (b) b.onclick = () => { const y = scrollY; index(c, u, !blank); scrollTo({ top: y, behavior: 'instant' }); c.$('#blank').focus({ preventScroll: true }); };
@@ -43,7 +44,7 @@
 
   function show(c, u, id) {
     const i = u.concepts.findIndex(x => x.id === id), x = u.concepts[i]; if (!x) return index(c, u); const nx = u.concepts[i + 1], pv = u.concepts[i - 1], k = c.kid(u, x.id);
-    c.main.innerHTML = `<article class="les"><nav class="crumb"><a href="#/${u.id}/read">${u.t} 개념 목록</a><span>${i + 1} / ${u.concepts.length}</span></nav><header class="lhead"><h1>${tx(x.t)}</h1><p class="hook">${tx(x.hook)}</p></header>${x.b.map((b, j) => R[b.k](b, j)).join('')}
+    c.main.innerHTML = `<article class="les"><nav class="crumb"><a href="#/${u.id}/read">${u.grade} ${u.subject} · ${u.t}</a><span>${u.concepts.length}개 중 ${i + 1}번째</span></nav><header class="lhead"><h1>${tx(x.t)}</h1><p class="hook">${tx(x.hook)}</p></header>${x.b.map((b, j) => R[b.k](b, j)).join('')}
       <footer class="lend">${pv ? `<a class="pill" href="#/${u.id}/read/${pv.id}">이전 개념</a>` : '<span></span>'}<button type="button" class="pill dark" id="done">${nx ? '알겠어요, 다음 개념' : '알겠어요, 문제 풀러 가기'}</button></footer></article>`;
     x.b.forEach((b, j) => {
       if (b.k === 'w') STUDY.W[b.w](c.$(`[data-w="${j}"]`), b.o);

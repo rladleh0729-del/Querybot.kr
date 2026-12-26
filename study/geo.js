@@ -5,12 +5,16 @@
 (function () {
   const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
   const root = s => s.replace(/√(?:\(((?:[^()]|\([^()]*\))+)\)|(\d+|[a-zA-Z]²?))(?![^<]*">)/g, (_, a, b) => `<span class="rt">√<i>${a ? root(a) : b}</i></span>`);
+  /* 소문자 한 글자짜리 문자(x, a, m…)는 기울여 써서 곱하기 ×와 구별한다. sin, cm 같은 말과 숫자 뒤의 단위 m은 그대로 둔다 */
+  const WORD = new Set(['sin', 'cos', 'tan', 'cm', 'km', 'mm', 'kg', 'mg', 'mL', 'dL']);
+  const vars = h => h.split(/(<\/?[a-z][^>]*>)/i).map((p, i) => i % 2 ? p : p.replace(/[A-Za-z]+/g, (w, at) => WORD.has(w) || /^[A-Z][a-z]{2,}/.test(w) || (/^[mgsh]$/.test(w) && /[\d)] $/.test(p.slice(0, at))) ? w : w.replace(/[a-z]+/g, x => `<var>${x}</var>`))).join('');
   const T = STUDY.T = {
+    vars,
     gcd,
     /* 그림(svg) 속 글자는 건드리지 않는다. ~AB = 윗줄 그은 선분 */
     tx: s => String(s).split(/(<svg[\s\S]*?<\/svg>)/).map((p, i) => i % 2 ? p : p.replace(/\{((?:<[^>]*>|[^{}<])+?)\/((?:<[^>]*>|[^{}\/<])+)\}/g, (_, a, b) => `<span class="fr" role="math" aria-label="${(b + '분의 ' + a).replace(/~|<[^>]*>/g, '')}"><i>${a}</i><i>${b}</i></span>`)
       .replace(/^[\s\S]*$/, root)
-      .replace(/~([A-Z]{2})(?![^<]*">)/g, '<span class="sg">$1</span>').replace(/°(?=[가-힣])/g, '°\u2060')).join(''),
+      .replace(/~([A-Z]{2})(?![^<]*">)/g, '<span class="sg">$1</span>').replace(/°(?=[가-힣])/g, '°\u2060')).map((p, i) => i % 2 ? p : vars(p)).join(''),
     /* 숫자 뒤 조사: J(12,'을','를') → "12를" */
     J(t, a, b) { let q = String(t).replace(/\{([^{}]+?)\/[^{}]+\}\s*$/, '$1'), d = (q.match(/\d(?=\D*$)/) || ['0'])[0], has = '013678'.includes(d); if (a === '으로') has = '036'.includes(d); return t + (has ? a : b); },
     /* 숫자, √, 분수, 더하기·빼기, 괄호를 읽는다 */
@@ -27,6 +31,8 @@
   };
 
   const D = Math.PI / 180, n1 = v => Math.round(v * 10) / 10;
+  /* 그림 속 글자도 문자 하나면 기울인다: x, 2a, y₁ */
+  const VT = T.vt = t => /^[−-]?\d*[a-z]{1,2}[₀-₉′²]?$/.test(String(t)) && !/^\d* ?[ckm]m$/.test(String(t)) ? ' vt' : '';
   /* 다각형 한 번에: 꼭짓점, 이름, 변 글자(글자 또는 [글자,색]), 각 글자('R' = 직각, [글자,색]) */
   STUDY.pg = (ps, names, sides = [], angs = [], o = {}) => {
     const n = ps.length, un = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; }, ar = ps.reduce((s, p, i) => { const q = ps[(i + 1) % n]; return s + p[0] * q[1] - q[0] * p[1]; }, 0), g = STUDY.G(o).poly(ps, { f: 'k', fo: .05, ns: 1 });
@@ -38,7 +44,7 @@
   STUDY.G = function (o = {}) {
     const B = [], ops = [], add = (ps, f) => { B.push(...ps); ops.push(f); return api; }; let m, sc;
     const col = c => ({ o: 'var(--warm)', b: 'var(--cold)', g: 'var(--ok)', k: 'var(--ink)', m: 'var(--muted)', l: 'var(--line2)' })[c || 'k'];
-    const text = (x, y, t, c, big, an) => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${an || 'middle'}" dominant-baseline="central" class="t${big ? ' pt' : ''}" style="fill:${col(c)}">${t}</text>`;
+    const text = (x, y, t, c, big, an) => `<text x="${n1(x)}" y="${n1(y)}" text-anchor="${an || 'middle'}" dominant-baseline="central" class="t${big ? ' pt' : ''}${VT(t)}" style="fill:${col(c)}">${t}</text>`;
     const api = {
       poly: (ps, p = {}) => add(ps, () => `<path d="M${ps.map(q => m(q).map(n1).join(' ')).join('L')}Z" fill="${p.f ? col(p.f) : 'none'}" fill-opacity="${p.fo ?? .13}" stroke="${p.ns ? 'none' : col(p.c)}" stroke-width="${p.w || 2.6}" stroke-linejoin="round"/>`),
       /* off: 글자를 선에서 옆으로 띄우는 거리(부호로 방향) */

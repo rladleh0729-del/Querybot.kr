@@ -231,7 +231,7 @@
   function fs(a, w) { const A = [0, 1], B = [0, 0], C = [1, 0], Q = [1, 1], E = [.5, sin(60)]; return pg([A, B, C, Q], 'ABCD').poly(w === 1 ? [A, B, E] : [A, E, Q], { f: 'o', fo: .3 }).seg(B, E).seg(E, C).seg(A, E, { w: 2 }).seg(...(w === 1 ? [A, E] : [E, Q]), { w: 2 }).pt(E, 'E', 0, 17).svg('정사각형 안의 정삼각형'); }
 
   STUDY.add({
-    id: 'm3trig', grade: '중3-2', subject: '수학', no: 'Ⅰ', t: '삼각비', line: '각 하나로 변의 길이를 알아내요', lead: '왜 그런지부터 보고, 예제를 한 줄씩 따라가고, 숫자를 바꿔 직접 풀어요.', lessons: true, cover: () => quad(38).svg('반지름 1인 사분원 속의 세 선분', 380, 300),
+    id: 'm3trig', grade: '중3-2', subject: '수학', no: 'Ⅰ', t: '삼각비', line: '각 하나로 변의 길이를 알아내요', lead: '왜 그런지부터 보고, 예제를 한 줄씩 따라가고, 숫자를 바꿔 직접 풀어요.', lessons: true, core: ['mean', 'spec', 'side', 'area'], cover: () => quad(38).svg('반지름 1인 사분원 속의 세 선분', 380, 300),
     parts: [{ id: 'a', t: '삼각비의 뜻', d: '크기가 달라도 변하지 않는 비' }, { id: 'b', t: '삼각비의 값', d: '특수각, 사분원, 기울기, 표' }, { id: 'c', t: '삼각비의 활용', d: '길이와 넓이 구하기' }],
     concepts, quiz,
     sheet: [
