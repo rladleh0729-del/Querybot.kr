@@ -1224,6 +1224,9 @@
     html[data-theme=dark] body.qa-page .nav .qa-lang-pill b.on{color:#fff}
     html[data-theme=dark] body.qa-page .nav .qa-header-login{background:#ececee;color:#17181b}
   }
+  /* 125차: 오른쪽 사이드바가 열려 있으면 '서비스'는 그 경계선 바깥(가운데 화면 쪽)에 둔다 — 글자가 선에 걸리지 않게 */
+  @media (min-width:1400px){body.qa-page:not(.qa-aside-off):not(.qa-viewing) .nav .qa-svc{position:absolute;top:17px;right:312px}}
+  @media (min-width:1800px){body.qa-page:not(.qa-aside-off):not(.qa-viewing) .nav .qa-svc{right:342px}}
   .qa-svc-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:80;width:220px;padding:6px;border:1px solid rgba(20,20,19,.08);border-radius:18px;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.05),0 16px 36px rgba(0,0,0,.09);transform-origin:top right}
   .qa-svc-menu[hidden]{display:none}
   body.qa-page .nav .qa-svc-menu a{display:flex;align-items:center;gap:11px;padding:6px 12px 6px 6px;border-radius:999px;color:#141413;font-size:13.5px;font-weight:500;text-decoration:none}
