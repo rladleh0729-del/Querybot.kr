@@ -20,7 +20,7 @@
   A.cx = (a, b) => { const t = Math.abs(b) === 1 ? 'i' : Math.abs(b) + 'i'; return !b ? A.sg(a) : !a ? (b < 0 ? '−' : '') + t : A.sg(a) + (b < 0 ? ' − ' : ' + ') + t; };
   /* 거듭제곱 A.up('2','x+1'), 로그 A.lg(2,'x'), 아래 첨자 A.dn('a','n'), 합 A.sm('k=1','n','k²'), 벡터 A.vc('AB') */
   A.up = (a, n) => `${a}<sup>${n}</sup>`; A.dn = (a, n) => `${a}<sub>${n}</sub>`; A.lg = (b, x) => `log${b === 10 || b == null ? '' : `<sub>${b}</sub>`} ${x}`;
-  A.sm = (from, to, body) => `<span class="sm" role="img" aria-label="합 ${from}부터 ${to}까지"><i>${to}</i><b>∑</b><i>${from}</i></span>${body}`; A.vc = s => `<span class="vc">${s}</span>`;
+  A.sm = (from, to, body) => `<span class="sgm" role="img" aria-label="합 ${from}부터 ${to}까지"><i>${to}</i><b>∑</b><i>${from}</i></span>${body}`; A.vc = s => `<span class="vc">${s}</span>`;
   A.fr = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = STUDY.T.gcd(n, d) || 1; n /= g; d /= g; return d === 1 ? A.sg(n) : `${n < 0 ? '−' : ''}{${Math.abs(n)}/${d}}`; };
   /* nπ/d */
   A.pz = v => v ? A.pl(v) : '';
