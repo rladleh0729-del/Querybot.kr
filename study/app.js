@@ -30,7 +30,7 @@
   const where = u => `<p class="where">${name(u)}</p>`;
 
   /* 과목(수학, 과학)을 먼저 나누고, 그 안에서 이른 학년부터 놓는다. 순서는 언제나 같다(자리가 바뀌면 찾기 어렵다) */
-  const AREA = ['수학', '과학', '국어', '영어', '사회', '역사'], area = u => AREA.find(a => u.subject.includes(a)) || u.subject, course = u => u.subject === area(u) ? u.grade : `${u.grade} ${u.subject}`;
+  const AREA = ['수학', '과학', '국어', '영어', '사회', '역사'], area = u => u.area || AREA.find(a => u.subject.includes(a)) || u.subject, course = u => u.subject === area(u) ? u.grade : `${u.grade} ${u.subject}`;
   const year = u => { const m = /([초중고])(\d)(?:-(\d))?/.exec(u.grade) || []; return ({ 초: 0, 중: 6, 고: 9 }[m[1]] || 0) + +(m[2] || 0) + (m[3] || 0) / 10; }, rank = u => { const i = AREA.indexOf(area(u)); return i < 0 ? 99 : i; };
   STUDY.units.sort((a, b) => rank(a) - rank(b) || year(a) - year(b));
   const by = (L, f) => { const m = new Map(); L.forEach(u => m.set(f(u), [...(m.get(f(u)) || []), u])); return [...m]; }, shelves = () => by(STUDY.units, area).map(([a, L]) => [a, by(L, course)]);
@@ -152,10 +152,10 @@
 
   /* ── 숫자·근호 답 칸 ── */
   const ansText = x => (x.at != null ? tx(x.at) : x.ans) + (x.unit ? (x.unit === '°' ? '' : ' ') + x.unit : '');
-  const ansBox = (x, sm) => { const sym = /√|\{/.test(String(x.at ?? '')) || x.sym, ks = [x.sg && ['−', '음수 부호'], sym && ['√', '근호'], sym && ['/', '분수 줄']].filter(Boolean); return `<form class="num ${sm || ''}"><div class="in"><input type="text" ${sym ? 'inputmode="text"' : 'inputmode="decimal"'} autocomplete="off" aria-label="답${x.unit ? ` (${x.unit})` : ''}" placeholder="${sym ? '예: 3√2/2' : '답을 적어 주세요'}">${x.unit ? `<span>${x.unit}</span>` : ''}</div>${ks.length ? `<div class="keys">${ks.map(([k, t]) => `<button type="button" class="pill" data-key="${k}" aria-label="${t} 넣기">${k === '/' ? '／' : k}</button>`).join('')}</div>` : ''}<button class="pill dark">확인</button><p class="pv" aria-live="polite"></p></form>`; };
+  const ansBox = (x, sm) => { const sym = /√|\{/.test(String(x.at ?? '')) || x.sym, ks = [x.sg && ['−', '음수 부호'], sym && ['√', '근호'], /π/.test(String(x.at ?? '')) && ['π', '파이'], (sym || /π/.test(String(x.at ?? ''))) && ['/', '분수 줄']].filter(Boolean); return `<form class="num ${sm || ''}"><div class="in"><input type="text" ${sym ? 'inputmode="text"' : 'inputmode="decimal"'} autocomplete="off" aria-label="답${x.unit ? ` (${x.unit})` : ''}" placeholder="${sym ? '예: 3√2/2' : '답을 적어 주세요'}">${x.unit ? `<span>${x.unit}</span>` : ''}</div>${ks.length ? `<div class="keys">${ks.map(([k, t]) => `<button type="button" class="pill" data-key="${k}" aria-label="${t} 넣기">${k === '/' ? '／' : k}</button>`).join('')}</div>` : ''}<button class="pill dark">확인</button><p class="pv" aria-live="polite"></p></form>`; };
   function bindAns(el, x, done) {
     const f = $('.num', el), i = $('input', f), pv = $('.pv', f); let over = false;
-    const see = () => { const v = i.value.trim(); pv.innerHTML = /[√/루]/.test(v) && !isNaN(STUDY.T.parse(v)) ? '이렇게 읽었어요: ' + tx(v.replace(/루트/g, '√').replace(/[^\d√+\-−/().\s]/g, '').replace(/^\(?([^()/+]+)\)?\/\(?([^()/+]+)\)?$/, '{$1/$2}')) : ''; };
+    const see = () => { const v = i.value.trim(); pv.innerHTML = /[√/루π파]/.test(v) && !isNaN(STUDY.T.parse(v)) ? '이렇게 읽었어요: ' + tx(v.replace(/루트/g, '√').replace(/파이/g, 'π').replace(/[^\d√π+\-−/().\s]/g, '').replace(/^\(?([^()/+]+)\)?\/\(?([^()/+]+)\)?$/, '{$1/$2}')) : ''; };
     i.oninput = see; $$('[data-key]', f).forEach(b => b.onclick = () => { const s = i.selectionStart ?? i.value.length; i.value = i.value.slice(0, s) + b.dataset.key + i.value.slice(i.selectionEnd ?? s); i.focus(); i.setSelectionRange(s + 1, s + 1); see(); });
     f.onsubmit = e => { e.preventDefault(); if (over) return; const v = STUDY.T.parse(i.value); if (isNaN(v)) { toast(i.value.trim() ? '읽을 수 없는 답이에요. 3√2/2 처럼 적어 주세요' : '답을 적어 주세요'); return i.focus(); } over = true; i.readOnly = true; $$('button', f).forEach(b => b.hidden = true); done(Math.abs(v - x.ans) < 1e-7 * Math.max(1, Math.abs(x.ans))); };
   }

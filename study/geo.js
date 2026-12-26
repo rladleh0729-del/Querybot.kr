@@ -6,7 +6,7 @@
   const gcd = (a, b) => b ? gcd(b, a % b) : Math.abs(a);
   const root = s => s.replace(/√(?:\(((?:[^()]|\([^()]*\))+)\)|(\d+|[a-zA-Z]²?))(?![^<]*">)/g, (_, a, b) => `<span class="rt">√<i>${a ? root(a) : b}</i></span>`);
   /* 소문자 한 글자짜리 문자(x, a, m…)는 기울여 써서 곱하기 ×와 구별한다. sin, cm 같은 말과 숫자 뒤의 단위 m은 그대로 둔다 */
-  const WORD = new Set(['sin', 'cos', 'tan', 'cm', 'km', 'mm', 'kg', 'mg', 'mL', 'dL']);
+  const WORD = new Set(['sin', 'cos', 'tan', 'cm', 'km', 'mm', 'kg', 'mg', 'mL', 'dL', 'log', 'dB', 'pH', 'mol']);
   const vars = h => h.split(/(<\/?[a-z][^>]*>)/i).map((p, i) => i % 2 ? p : p.replace(/[A-Za-z]+/g, (w, at) => WORD.has(w) || /^[A-Z][a-z]{2,}/.test(w) || (/^[mgsh]$/.test(w) && /[\d)] $/.test(p.slice(0, at))) ? w : w.replace(/[a-z]+/g, x => `<var>${x}</var>`))).join('');
   const T = STUDY.T = {
     vars,
@@ -14,14 +14,14 @@
     /* 그림(svg) 속 글자는 건드리지 않는다. ~AB = 윗줄 그은 선분 */
     tx: s => String(s).split(/(<svg[\s\S]*?<\/svg>)/).map((p, i) => i % 2 ? p : p.replace(/\{((?:<[^>]*>|[^{}<])+?)\/((?:<[^>]*>|[^{}\/<])+)\}/g, (_, a, b) => `<span class="fr" role="math" aria-label="${(b + '분의 ' + a).replace(/~|<[^>]*>/g, '')}"><i>${a}</i><i>${b}</i></span>`)
       .replace(/^[\s\S]*$/, root)
-      .replace(/~([A-Z]{2})(?![^<]*">)/g, '<span class="sg">$1</span>').replace(/°(?=[가-힣])/g, '°\u2060')).map((p, i) => i % 2 ? p : vars(p)).join(''),
+      .replace(/~([A-Z]{2})(?![^<]*">)/g, '<span class="sg">$1</span>').replace(/°(?=[가-힣])/g, '°\u2060')).map((p, i) => i % 2 ? p : vars(p).replace(/｛/g, '{').replace(/｝/g, '}')).join(''),
     /* 숫자 뒤 조사: J(12,'을','를') → "12를" */
     J(t, a, b) { let q = String(t).replace(/\{([^{}]+?)\/[^{}]+\}\s*$/, '$1'), d = (q.match(/\d(?=\D*$)/) || ['0'])[0], has = '013678'.includes(d); if (a === '으로') has = '036'.includes(d); return t + (has ? a : b); },
     /* 숫자, √, 분수, 더하기·빼기, 괄호를 읽는다 */
     parse(s) {
-      s = String(s).replace(/\{([^{}]+?)\/([^{}]+)\}/g, '(($1)/($2))').replace(/루트/g, '√').replace(/[−–]/g, '-').replace(/[×·*]/g, '*').replace(/÷/g, '/').replace(/[\s,°]/g, ''); let i = 0; if (!s) return NaN;
-      const atom = () => { if (s[i] === '(') { i++; const v = sum(); if (s[i] !== ')') return NaN; i++; return v; } if (s[i] === '√') { i++; return Math.sqrt(atom()); } const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) return NaN; i += m[0].length; return +m[0]; };
-      const run = () => { let v = atom(); while (i < s.length && /[\d(√]/.test(s[i])) v *= atom(); return v; };
+      s = String(s).replace(/\{([^{}]+?)\/([^{}]+)\}/g, '(($1)/($2))').replace(/루트/g, '√').replace(/파이/g, 'π').replace(/[−–]/g, '-').replace(/[×·*]/g, '*').replace(/÷/g, '/').replace(/[\s,°]/g, ''); let i = 0; if (!s) return NaN;
+      const atom = () => { if (s[i] === '(') { i++; const v = sum(); if (s[i] !== ')') return NaN; i++; return v; } if (s[i] === '√') { i++; return Math.sqrt(atom()); } if (s[i] === 'π') { i++; return Math.PI; } const m = /^\d+(\.\d+)?/.exec(s.slice(i)); if (!m) return NaN; i += m[0].length; return +m[0]; };
+      const run = () => { let v = atom(); while (i < s.length && /[\d(√π]/.test(s[i])) v *= atom(); return v; };
       const mul = () => { let v = run(); while (s[i] === '*' || s[i] === '/') { const o = s[i++], w = run(); v = o === '*' ? v * w : v / w; } return v; };
       const sum = () => { let g = 1; if (s[i] === '-') { g = -1; i++; } else if (s[i] === '+') i++; let v = g * mul(); while (s[i] === '+' || s[i] === '-') { const o = s[i++], w = mul(); v = o === '+' ? v + w : v - w; } return v; };
       const v = sum(); return i === s.length ? v : NaN;

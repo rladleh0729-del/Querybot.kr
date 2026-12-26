@@ -387,3 +387,9 @@ var{font-family:"Lora Variable",Georgia,serif;font-style:italic;font-size:1.05em
 .shelf{margin-top:46px}.shelf,.gh{scroll-margin-top:22px}.jump{display:flex;gap:8px;flex-wrap:wrap}.jump em{font-style:normal;font-weight:500;color:var(--muted)}.hero .jump{justify-content:center;margin-top:16px}.shelf>header{display:flex;align-items:center;gap:10px 16px;margin:0 6px;flex-wrap:wrap}.shelf>header h2{font-size:28px}.shelf>header+.gh{margin-top:18px}.gh{font-family:var(--sans);letter-spacing:0}
 @media(max-width:900px){.side .area{display:none}.shelf{margin-top:36px}}
 @media(max-width:760px){.shelf>header h2{font-size:25px}.shelf>header+.gh{margin-top:14px}}
+/* 선택 과목: 지수·합·벡터 표기 */
+sup .fr{font-size:.95em;margin:0 .04em;line-height:1.1}sup .fr i{padding:0 .12em}
+.sm{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.05;margin:0 .22em 0 .12em}.sm i{font-style:normal;font-size:.66em}.sm b{font-weight:500;font-size:1.5em;line-height:1}
+.vc{position:relative;white-space:nowrap;padding:0 .1em}.vc::before{content:"";position:absolute;left:.04em;right:.06em;top:-.06em;border-top:1.4px solid currentColor}.vc::after{content:"";position:absolute;right:.06em;top:-.2em;width:.28em;height:.28em;border-top:1.4px solid currentColor;border-right:1.4px solid currentColor;transform:rotate(45deg)}
+.def p:has(.sm),.sheet p:has(.sm),.exs li p:has(.sm){line-height:2.6}.nav.sub{padding-top:7px;padding-bottom:7px}
+sup.ri{font-size:.62em;margin-right:-.42em;position:relative;top:-.1em;line-height:0}

@@ -22,7 +22,7 @@
     S.onpointermove = e => { if (hold < 0) return; const m = new DOMPoint(e.clientX, e.clientY).matrixTransform(S.getScreenCTM().inverse()); pts[hold] = clamp(hold, Math.atan2(c[1] - m.y, m.x - c[0]) / D); go(); }; S.onpointerup = S.onpointercancel = () => hold = -1; S.style.touchAction = 'pan-y'; knobs.forEach(k => k.style.touchAction = 'none');
     const go = () => { const p = pts.map(pos); knobs.forEach((k, i) => { k.setAttribute('cx', p[i][0]); k.setAttribute('cy', p[i][1]); k.setAttribute('aria-valuenow', Math.round(pts[i])); }); g.innerHTML = draw(p) + names.map((n, i) => X(c[0] + (r + 23) * Math.cos(pts[i] * D), c[1] - (r + 23) * Math.sin(pts[i] * D), n, K, 'pt')).join(''); }; go();
   }
-  W._ = { frame, L, X, n1 };
+  W._ = { frame, L, X, n1, onCircle, arc, sweep, sq };
   const md = a => ((a % 360) + 360) % 360;
 
   /* ── 삼각비 ── */
