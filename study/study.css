@@ -348,3 +348,5 @@ sup{font-size:.66em;vertical-align:.52em;line-height:0}
 .vnv svg{width:100%;display:block;background:var(--soft);border-radius:24px}
 .def p:has(.fr),.sheet p:has(.fr){line-height:2.7}
 sub{font-size:.66em;vertical-align:-.25em;line-height:0}
+.cl2 b{font-family:var(--sans);font-size:14px}
+@media(max-width:760px){.cl4.cl2{grid-template-columns:1fr}}
