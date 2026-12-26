@@ -43,7 +43,7 @@ SOFTWARE.
 
 모두 **CC0 1.0 (퍼블릭 도메인 헌정)**. 표시 의무는 없지만 고마움을 담아 적는다. 만드는 법은 `tools/build_snd.py`.
 
-- npm `game-sound-effects` 0.2.5 안의 소리: Kenney (kenney.nl), OpenGameArt 작가들, Freesound 작가들(FSD50K 의 CC0 분) — 충돌 · 발소리 · 시동 · 경적 · 사이렌 · 비 · 천둥 · 사람들 · 동물 · 총 · 먹기 · 그릇
+- npm `game-sound-effects` 0.2.5 안의 소리(숨소리 포함): Kenney (kenney.nl), OpenGameArt 작가들, Freesound 작가들(FSD50K 의 CC0 분) — 충돌 · 발소리 · 시동 · 경적 · 사이렌 · 비 · 천둥 · 사람들 · 동물 · 총 · 먹기 · 그릇
 - npm `media-cut-workbench-sounds-sfx` 0.1.0 — 타이어 · 문 · 유리 · 휴대폰
 - npm `@fastmotion/sfx` 0.7.0 (Wyzowl SFX Kit) — 짧은 효과음
 
@@ -83,5 +83,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+- **건물 안 소품 14가지** (상자 · 화분 · 생수통 · 대걸레 · 빗자루 · 의자 · 우산꽂이 · 쓰레기봉투 · 배달 그릇 · 자전거 · 손수레) — 이 게임을 위해 직접 만든 모형. 질감 그림 속 글자는 Noto Sans CJK (SIL Open Font License 1.1)
+
 ## 글꼴
 - 첫 화면 제목: "Black Han Sans" (Zess Type) — SIL Open Font License 1.1, https://fonts.google.com/specimen/Black+Han+Sans . 첫 화면에 쓰는 글자만 뽑아 넣었다.
+
+## 지도 · 땅
+- **실제 서울의 길 · 건물 · 땅 쓰임 · 장소 이름** — Overture Maps Foundation (2026-12-16.0) https://overturemaps.org
+  - © OpenStreetMap contributors. 길 · 건물 · 땅 쓰임: Open Database License (ODbL) 1.0 https://www.openstreetmap.org/copyright
+  - 장소: CDLA Permissive 2.0 https://cdla.dev/permissive-2-0/
+  - 고친 점: 게임 좌표로 바꾸고 모양을 단순하게 했다. 없는 층수 · 차선 수는 짐작해 채웠고, 가게 자리를 가까운 건물 벽으로 옮겼다
+- **산 높이** — Copernicus DEM GLO-30
+  - © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+  - 고친 점: 둘레 평지를 빼고, 길과 건물 자리는 깎고, 등산로에 맞춰 다듬었다
+- 위층 방 가구(책상·의자·병원 침대·운동기구·미용 의자 등 66가지) 모형과 그림: 이 게임을 위해 직접 만듦 (tools/room_src.txt)
+- 새 소리(까마귀 · 갈매기 · 참새 · 날갯짓): npm `game-sound-effects` 안의 OpenGameArt 녹음, CC0. 까치는 그것을 다듬음, 비둘기는 합성. 새 · 고양이 모형은 직접 만듦
