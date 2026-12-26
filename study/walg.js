@@ -82,7 +82,7 @@
   };
   W.venn = el => {
     const c = A.co, L = [['A ∪ B', ['a', 'ab', 'b'], 'A 또는 B에 들어 있는 것'], ['A ∩ B', ['ab'], 'A에도 B에도 들어 있는 것'], ['A − B', ['a'], 'A에는 있고 B에는 없는 것'], [c('A'), ['b', 'o'], 'U에서 A에 없는 것'], [c('(A ∪ B)'), ['o'], '둘 중 어디에도 없는 것'], [`${c('A')} ∩ ${c('B')}`, ['o'], 'A에도 없고 B에도 없는 것'], [c('(A ∩ B)'), ['a', 'b', 'o'], '둘 다에 들어 있지는 않은 것'], [`${c('A')} ∪ ${c('B')}`, ['a', 'b', 'o'], 'A에 없거나 B에 없는 것']];
-    el.innerHTML = `<div class="vnv"></div><div class="wside"><div class="pks">${L.map((x, i) => `<button type="button" class="pill sm" data-i="${i}">${x[0]}</button>`).join('')}</div><dl class="vals" style="margin-top:14px"><div><dt style="color:var(--warm)">색칠한 곳</dt><dd></dd></div></dl><p class="wnote">뒤의 네 개를 차례로 눌러 보세요. 식은 다른데 색칠한 곳이 같은 짝이 두 쌍 있어요. 이것이 드모르간의 법칙이에요.</p></div>`;
+    el.innerHTML = `<div class="vnv"></div><div class="wside"><div class="pks">${L.map((x, i) => `<button type="button" class="pill sm" data-i="${i}"><span>${x[0]}</span></button>`).join('')}</div><dl class="vals" style="margin-top:14px"><div><dt style="color:var(--warm)">색칠한 곳</dt><dd></dd></div></dl><p class="wnote">뒤의 네 개를 차례로 눌러 보세요. 식은 다른데 색칠한 곳이 같은 짝이 두 쌍 있어요. 이것이 드모르간의 법칙이에요.</p></div>`;
     const bs = [...el.querySelectorAll('.pks button')], go = i => { el.querySelector('.vnv').innerHTML = A.ven(L[i][1]); el.querySelector('dd').textContent = L[i][2]; bs.forEach((b, j) => b.setAttribute('aria-pressed', j === i)); }; bs.forEach((b, i) => b.onclick = () => go(i)); go(0);
   };
   W.truth = el => {

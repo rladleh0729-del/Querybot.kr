@@ -10,7 +10,7 @@
 
   /* 틀: 그림 + 읽는 값 + 손잡이 */
   function frame(el, vw, vh, label, reads, sliders, note) {
-    el.innerHTML = `<svg class="wsvg" viewBox="0 0 ${vw} ${vh}" role="img" aria-label="${label}"></svg><div class="wside"><dl class="vals">${reads.map(([k, c]) => `<div><dt style="color:${c || 'var(--muted)'}">${k}</dt><dd></dd></div>`).join('')}</dl>${sliders.map(s => `<div class="ctl"><label>${s.t}<output></output></label><input type="range" min="${s.min}" max="${s.max}" step="${s.step || 1}" value="${s.v}" aria-label="${s.t}"></div>`).join('')}${note ? `<p class="wnote">${note}</p>` : ''}</div>`;
+    el.innerHTML = `<svg class="wsvg" viewBox="0 0 ${vw} ${vh}" role="img" aria-label="${label}"></svg><div class="wside"><dl class="vals">${reads.map(([k, c]) => `<div><dt style="color:${c || 'var(--muted)'}">${STUDY.T.tx(k)}</dt><dd></dd></div>`).join('')}</dl>${sliders.map(s => `<div class="ctl"><label>${s.t}<output></output></label><input type="range" min="${s.min}" max="${s.max}" step="${s.step || 1}" value="${s.v}" aria-label="${s.t}"></div>`).join('')}${note ? `<p class="wnote">${note}</p>` : ''}</div>`;
     const S = el.querySelector('svg'), dd = [...el.querySelectorAll('dd')], R = [...el.querySelectorAll('input')], out = [...el.querySelectorAll('output')];
     return { S, R, val: i => +R[i].value, show: (...v) => v.forEach((x, i) => dd[i].innerHTML = STUDY.T.tx(x)), out: (...v) => v.forEach((x, i) => { out[i].textContent = x; R[i].setAttribute('aria-valuetext', x); }), on: f => { R.forEach(r => r.oninput = f); f(); } };
   }
