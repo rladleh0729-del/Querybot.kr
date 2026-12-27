@@ -1476,7 +1476,7 @@ function aptlReal(n,X,Z,h,hv,lm){const W=[];let mx=0;for(let i=0;i<n;i++){const 
   R.A=101+Math.floor(hv*4096)%28+1024*(lm===1?4:Math.floor(hv*977)%4);return R;}
 function aptlRealWall(R,i,L,h,wm,xa,za,rx,rz){wm.ev=R[i];const o=.07;aptlFace(wm,8,xa-rz*o-rx*o,za+rx*o-rz*o,rx,rz,L+o*2,h-.3,h+.95,R.A+2*8192,h);_rTint.r=R.A;_rTint.g=L;_rTint.b=h;return 0;}
 function aptlRealLod(mb,R,i,xa,za,rx,rz,L,h){const e=Math.floor(R.A/1024),k=(R.A%1024)%3;mb.face(xa,0,za,rx,0,rz,0,1,0,L,h+.9,APL_FC[e],1,1,1000*(1+e*6+k*2+(R[i]>7?1:0))+9,0);}
-function aptlYards(T,ox,oz,K,lod){const bi=T.bi,bv=T.bv,bs=T.bs,cb=T.cb,G=lod?LB('lod'):LB('grass'),st=lod?null:LB('stat');
+function aptlYards(T,ox,oz,K,lod,late){if(!lod&&!late)return;const bi=T.bi,bv=T.bv,bs=T.bs,cb=T.cb,G=lod?LB('lod'):LB('grass'),st=lod?null:LB('stat');
   for(let k=0;k+14<=bi.length;k+=14){if(bi[k+11]!==0)continue;const v0=bi[k],n=bi[k+1],X=i=>bv[(v0+i%n)*2]*K,Z=i=>bv[(v0+i%n)*2+1]*K;   // 조각 가운데에서 잰 자리
     let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<n;i++){x0=Math.min(x0,X(i));x1=Math.max(x1,X(i));z0=Math.min(z0,Z(i));z1=Math.max(z1,Z(i));}x0-=5;x1+=5;z0-=5;z1+=5;
     const tr=[],bx=[];for(const A of [T.pt,T.gt])for(let i=0;i+5<A.length;i+=6){const a=A[i]*K,b=A[i+1]*K,c=A[i+2]*K,d=A[i+3]*K,e=A[i+4]*K,f=A[i+5]*K;if(Math.max(a,c,e)<x0||Math.min(a,c,e)>x1||Math.max(b,d,f)<z0||Math.min(b,d,f)>z1)continue;tr.push(a,b,c,d,e,f);}
@@ -1484,7 +1484,7 @@ function aptlYards(T,ox,oz,K,lod){const bi=T.bi,bv=T.bv,bs=T.bs,cb=T.cb,G=lod?LB
     const on=(x,z)=>{for(let i=0;i<tr.length;i+=6){const a=(tr[i+2]-tr[i])*(z-tr[i+1])-(tr[i+3]-tr[i+1])*(x-tr[i]),b=(tr[i+4]-tr[i+2])*(z-tr[i+3])-(tr[i+5]-tr[i+3])*(x-tr[i+2]),c=(tr[i]-tr[i+4])*(z-tr[i+5])-(tr[i+1]-tr[i+5])*(x-tr[i+4]);if((a>=0&&b>=0&&c>=0)||(a<=0&&b<=0&&c<=0))return true;}return false;};
     const free=(x,z)=>{for(let i=0;i<bx.length;i+=6){const dx=x-bx[i],dz=z-bx[i+1];if(Math.abs(dx*bx[i+4]-dz*bx[i+5])<bx[i+2]&&Math.abs(dx*bx[i+5]+dz*bx[i+4])<bx[i+3])return false;}return true;};
     for(let i=0;i<n;i++){const xa=X(i+1),za=Z(i+1),L=Math.hypot(X(i)-xa,Z(i)-za);if(L<4||bs[v0+i])continue;const rx=(X(i)-xa)/L,rz=(Z(i)-za)/L,nx=-rz,nz=rx,m=Math.max(1,Math.round(L/5)),w=L/m,D=[];
-      const at=(s,d)=>[xa+rx*s+nx*d,za+rz*s+nz*d],ok=(q,d)=>[.1,.5,.9].every(f=>[d*.6,d+.8,d+1.6].every(e=>{const p=at(w*(q+f),e);return on(p[0],p[1])&&free(p[0],p[1]);}));
+      const at=(s,d)=>[xa+rx*s+nx*d,za+rz*s+nz*d],ok=(q,d)=>!w27Door(ox+at(w*(q+.5),.6)[0],oz+at(w*(q+.5),.6)[1])&&[.1,.5,.9].every(f=>[d*.6,d+.8,d+1.6].every(e=>{const p=at(w*(q+f),e);return on(p[0],p[1])&&free(p[0],p[1]);}));
       for(let q=0;q<m;q++)D.push(ok(q,3)?3:ok(q,1.4)?1.4:0);
       for(let q=0;q<m;){let e=q+1;while(e<m&&D[e]===D[q])e++;const d=D[q],a=w*q,b=w*e;q=e;if(!d)continue;
         const p=at(a,0),r=at(b,0),t=at(b,d),u=at(a,d),y=SIDE_H+(lod?.01:.012),c=lod?LOD_FLAT.grass:WHITE,us=lod?0:1/8;
@@ -2478,7 +2478,7 @@ function* chunkGen(Cq,lod){
     if(B.type==='aptx'){if(B.ax.i0===i&&B.ax.j0===j){seeded(hash2(i,j,33)*4294967296,()=>genAptx(B.ax));yield;}continue;}
     seed=(hash2(i,j,30)*4294967296)>>>0;seeded(hash2(i,j,32)*4294967296,()=>genLandBlock(B));yield;}
   if(realChunk(Cq)){seeded(hash2(Cq.ci,Cq.cj,77)*4294967296,()=>realTileGen(Cq,lod));schGen(Cq,lod);adlReal(Cq);yield;}
-  if(realChunk(Cq)&&!lod){seeded(hash2(Cq.ci,Cq.cj,78)*4294967296,()=>intRealShops(Cq));}
+  if(realChunk(Cq)&&!lod){seeded(hash2(Cq.ci,Cq.cj,78)*4294967296,()=>intRealShops(Cq));{const T=REAL.T.get(Cq.ci*1000+Cq.cj);if(T)aptlYards(T,(Cq.X0+Cq.X1)/2,(Cq.Z0+Cq.Z1)/2,.01,0,1);}}
   // 한강: 북쪽 둑 방벽 · 남쪽 한강공원 · 다리
   const xa=Math.max(Cq.X0,-XW),xb=Math.min(Cq.X1,XW);
   if(lod)CUR.statTo='lod';
@@ -3094,6 +3094,8 @@ function upReal(Cq,bk,n,X,Z,shopW,h,kind,sty,hv,vo,T,ox,oz,K){if(UPR.off||(kind!
   for(const F of Fs){const s=F.L-.42,y0=F.segs?4.75:4.95,y1=y0+m*.7+.1;if(F.blk.some(r=>r[0]<s+.6&&r[1]>s-.6&&r[2]<y1&&r[3]>y0))continue;const p=upP(F,s,1),q=upP(F,s,1.8);if(upIn(T,ox,oz,K,p[0],p[1],.35)||upIn(T,ox,oz,K,q[0],q[1],.35))continue;upStack(F,s,y0,upTrim(dir,m));return;}}
 const BUS_GX=[80,86],BUS_GJ=[57,74],BUS_GST=[59,64,69];
 function busGridHas(i,jl){return BUS_GX.includes(i)&&BUS_GST.includes(jl)&&roadSeg(i,jl,0,1)&&roadSeg(i,jl+1,0,1);}
+function w27Door(x,z,nx,nz){const D=CUR&&CUR.doors;if(D)for(let i=0;i+5<D.length;i+=6){const dx=x-D[i],dz=z-D[i+1];if(Math.abs(dx)>7||Math.abs(dz)>7)continue;const u=Math.abs(dx*D[i+3]-dz*D[i+2]),v=dx*D[i+2]+dz*D[i+3];if(u<1.9+(D[i+5]||1)/2&&v>-1.6&&v<5)return true;}
+for(const S of CUR?[CUR.shops,CUR.shopsOut]:[])if(S)for(const r of S){const q=Array.isArray(r)?r[0]:r;if(q.fx===undefined)continue;const dx=x-q.fx,dz=z-q.fz;if(Math.abs(dx)>14||Math.abs(dz)>14)continue;const u=Math.abs(dx*q.tx+dz*q.tz),v=dx*q.nx+dz*q.nz;if(u<q.W/2+1.6&&v>-1.5&&v<6)return true;}return false;}
 function intTypes(){return [
   {key:'hyper',tile:8,name:'그랜드 하이퍼마트',sign:'대형마트 · 식품 · 생활용품',band:'#d4141c',acc:'#ffd400',msgc:'#ff8f8f',mapc:'#e3262e',ic:'H',cat:'대형마트',
    floor:['#e9e8e3','#d9d8d2'],cell:0.6,low:'#f3f2ee',stripe:'#d4141c',up:'#f4f3ef',ceil:'#e2e1dd',tint:[1,0.99,0.96],amb:0.44,minL:14,minD:10.6,w:1,
