@@ -99,3 +99,8 @@ SOFTWARE.
 - 위층 방 가구(책상·의자·병원 침대·운동기구·미용 의자 등 66가지) 모형과 그림: 이 게임을 위해 직접 만듦 (tools/room_src.txt)
 - 새 소리(까마귀 · 갈매기 · 참새 · 날갯짓): npm `game-sound-effects` 안의 OpenGameArt 녹음, CC0. 까치는 그것을 다듬음, 비둘기는 합성. 새 · 고양이 모형은 직접 만듦
 - 새 버스(겉모습 · 실내 · 그림): 이 게임을 위해 직접 만듦 (tools/busn_src.txt). 노선 이름 · 광고 · 회사 이름은 지어낸 것
+
+## 지하철
+- 역 자리 · 선로 모양: Overture Maps Foundation (infrastructure · transportation, OpenStreetMap 기여자 포함, ODbL)
+- 지하철 내장(photo/sub.webp · sub_lo.webp)과 열차(models/subcar.txt · photo/subcar.webp): 이 게임을 위해 코드와 Blender 로 직접 만든 것. 광고 · 가게 상표는 모두 지어낸 것
+- 콘크리트 · 낡은 금속 두 칸: ambientCG Concrete012 · Metal063 (CC0 1.0)
