@@ -1276,8 +1276,8 @@ if(!TL.off){const K=THREE.ShaderChunk;
   K.worldpos_vertex=K.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;','worldPosition = modelMatrix * worldPosition;worldPosition.y+=tlD(worldPosition.xyz);');
   for(const k in THREE.ShaderLib){const s=THREE.ShaderLib[k];if(!s.uniforms||!/logdepthbuf_pars_vertex/.test(s.vertexShader))continue;s.uniforms.tTer={value:TLU.t};s.uniforms.uTerA={value:TLU.a};s.uniforms.uTerB={value:TLU.b};}
   // 직접 쓴 셰이더(유리 · 불빛 · 입자 …): 월드 자리를 셈하는 두 꼴만 바꾼다. 하늘 돔은 그대로
-  THREE.ShaderMaterial.prototype.onBeforeCompile=function(sh){if(this.isRawShaderMaterial||this.userData.noTer||/vD=position;/.test(sh.vertexShader))return;let v=sh.vertexShader;const v0=v;
-    v=v.replace(/projectionMatrix\*viewMatrix\*(w|p|vec4\(q,1\.\));/g,'projectionMatrix*viewMatrix*tlUp($1);').replace(/projectionMatrix\*modelViewMatrix\*vec4\(position,1\.\)/g,'projectionMatrix*viewMatrix*tlUp(modelMatrix*vec4(position,1.))').replace(/=modelViewMatrix\*vec4\(position,1\.\);/g,'=viewMatrix*tlUp(modelMatrix*vec4(position,1.));');
+  THREE.ShaderMaterial.prototype.onBeforeCompile=function(sh){if(this.isRawShaderMaterial||this.userData.noTer||/vD=position;/.test(sh.vertexShader))return;let v=sh.vertexShader;const v0=v,sea=sh.uniforms.deep&&sh.uniforms.skyC;
+    v=v.replace(/projectionMatrix\*viewMatrix\*(w|p|vec4\(q,1\.\));/g,'projectionMatrix*viewMatrix*tlUp($1);').replace(/projectionMatrix\*modelViewMatrix\*vec4\(position,1\.\)/g,sea?'projectionMatrix*viewMatrix*tlUp(modelMatrix*vec4(position,1.))':'projectionMatrix*(modelViewMatrix*vec4(position,1.)+vec4(viewMatrix[1].xyz*tlD((modelMatrix*vec4(position,1.)).xyz),0.))').replace(/=modelViewMatrix\*vec4\(position,1\.\);/g,sea?'=viewMatrix*tlUp(modelMatrix*vec4(position,1.));':'=(modelViewMatrix*vec4(position,1.)+vec4(viewMatrix[1].xyz*tlD((modelMatrix*vec4(position,1.)).xyz),0.));');
     if(v===v0)return;if(sh.uniforms.deep&&sh.uniforms.skyC)v=v.replace(/tlUp\(/g,'tlSea(');sh.vertexShader=TL_GLSL+v;sh.uniforms.tTer={value:TLU.t};sh.uniforms.uTerA={value:TLU.a};sh.uniforms.uTerB={value:TLU.b};};
   // 화면 밖 거르기 · 화면 좌표: 올라간 만큼
   {const F=THREE.Frustum.prototype,s0=F.intersectsSphere,S=new THREE.Sphere();F.intersectsSphere=function(q){if(!(TLU.a.w>0)||q.center.y<-9)return s0.call(this,q);S.copy(q);S.center.y+=tlH(q.center.x,q.center.z)-TL.h0;S.radius+=Math.min(70,q.radius*.1);return s0.call(this,S);};}
@@ -1474,7 +1474,7 @@ const CP={on:false,wasOn:false,car:null,frameOn:-1,frame:0,sets:{},hoods:{},cur:
   wheelAng:0,steerIn:0,needleKmh:0,speedKmh:0,rpm:0,gear:'D',drawT:0,mat:new THREE.Matrix4(),
   bFrom:new THREE.Vector3(),bFromQ:new THREE.Quaternion(),bT:9,prevP:new THREE.Vector3(),prevQ:new THREE.Quaternion(),hasPrev:false,
   rear:null,rearCam:null,cv:null,tex:null,lastHud:'',smokeT:0,near0:0.3};
-const _cpV=new THREE.Vector3(),_cpV2=new THREE.Vector3(),_cpQ=new THREE.Quaternion(),_cpQ2=new THREE.Quaternion(),_cpE=new THREE.Euler(),_cpM=new THREE.Matrix4(),_cpS=new THREE.Vector3(1,1,1),_cpUp=new THREE.Vector3(0,1,0);
+const _cpV=new THREE.Vector3(),_cpV2=new THREE.Vector3(),_cpQ=new THREE.Quaternion(),_cpQ2=new THREE.Quaternion(),_cpE=new THREE.Euler(0,0,0,'YXZ'),_cpM=new THREE.Matrix4(),_cpS=new THREE.Vector3(1,1,1),_cpUp=new THREE.Vector3(0,1,0);
 // 차 종류 → 실내 치수 (결정적)
 function cpDims(t){const P=VT[t];if(!P)return null;const T=P.bus?CP_T.bus:(CP_T[t]||CP_T.sedan),bus=!!P.bus,W=P.hw*2,hl=P.hl,sc=bus?1:hl*2/4.5;
   const D={t,bus,P,T,W,hw:P.hw,hl,sc,belt:T.belt,roof:T.roof,wb:T.wb*sc,wt:T.wt*sc,rt:T.rt*sc,rb:T.rb*sc,gw:T.gw,cargo:T.cargo||0};
@@ -1704,7 +1704,7 @@ function cpCam(dt,alpha){const car=player.car;if(!car||player.ride)return false;
   camera.position.set(_cpV.x+shx,_cpV.y+shy,_cpV.z+shz);
   // 방향: 차 기울기는 35%만 (덜 어지럽게) + 고개
   {const tp=car.pitch||0,tr=car.roll||0,k=0.35+0.65*clamp((Math.max(Math.abs(tp),Math.abs(tr))-0.15)/0.4,0,1);_cpE.set(tp*k,ha,tr*k);_cpQ.setFromEuler(_cpE);}   // 작은 기울기는 35% 만, 크게 구르면 차와 같이
-  _cpE.set(-(0.12+0.02*wk+CP.lp),Math.PI+ly,0,'YXZ');_cpQ2.setFromEuler(_cpE);_cpE.order='XYZ';
+  _cpE.set(-(0.12+0.02*wk+CP.lp),Math.PI+ly,0,'YXZ');_cpQ2.setFromEuler(_cpE);_cpE.order='YXZ';
   camera.quaternion.copy(_cpQ).multiply(_cpQ2);camera.updateMatrixWorld();
   cam.yaw=ha+ly;CP.yPrev=cam.yaw;cam.pitch=0.4;CP.pPrev=0.4;cam.dist=0.3;cam.has=false;
   // 시야각: 속도에 따라 조금 넓게
@@ -6487,7 +6487,7 @@ function realParse(buf){const u8=new Uint8Array(buf),dv=new DataView(buf);
   let off=12+hl;off=(off+3)&~3;
   for(const [name,dt,len] of hd){const T=REAL_TA[dt];out[name]=new T(buf,off,len/T.BYTES_PER_ELEMENT);off=(off+len+3)&~3;}
   return out;}
-function realTileSet(ci,cj,buf,hil,ter){if(ter)tlSet(ter);if(hil)hilSet(hil);const T=realParse(buf);wdDec(T);rupCut(ci,cj,T);realClampTile(ci,cj,T);schTile(ci,cj,T);REAL.T.set(ci*1000+cj,T);wdSide(ci*1000+cj,T);}
+function realTileSet(ci,cj,buf,hil,ter){if(ter)tlSet(ter);if(hil)hilSet(hil);const T=realParse(buf);wdDec(T);rupCut(ci,cj,T);midCut(ci,cj,T);realClampTile(ci,cj,T);schTile(ci,cj,T);REAL.T.set(ci*1000+cj,T);wdSide(ci*1000+cj,T);}
 const ROOFC=['#4f7a5a','#7a5c4a','#5a6a7a','#8a8478','#6b4f4f','#8b8f93','#6b6660','#3a3d42'].map(C);
 const REAL_MC=[C('#e6e2d6'),C('#f1b51c'),C('#e9e5da'),C('#2f6fb3')];
 const _rTint=new THREE.Color(),_rCol=new THREE.Color();
@@ -6514,7 +6514,7 @@ function realCurbLamps(T,ox,oz,K,hx,hz){
     const m=Math.floor(L/SP),st=m>0?(L-(m-1)*SP)/2:L/2,cnt=m>0?m:(hash2(x1,z1,77)<L/SP?1:0);
     for(let q=0;q<cnt;q++){const t=(st+q*SP)/L,x=ax+dx*t+nx*0.75,z=az+dz*t+nz*0.75;
       if(pts.some(P=>(P[0]-x)**2+(P[1]-z)**2<MIN2))continue;
-      if(hilInT(x,z)||rclIn(x,z)||CUR.awn&&CUR.awn.some(w=>sgxInAw(w,x,z)))continue;   // 가게 차양을 뚫지 않게
+      if(midIn(x,z)||hilInT(x,z)||rclIn(x,z)||CUR.awn&&CUR.awn.some(w=>sgxInAw(w,x,z)))continue;   // 가게 차양을 뚫지 않게
       pts.push([x,z]);addLamp(x,z,Math.atan2(-nx,-nz));if(++added>70)return;}}
 }
 //@@WIDE_TILE_BEGIN
@@ -6591,6 +6591,30 @@ function rupCut(ci,cj,T){if(RUP_OFF||!RUP_C.length||!rupTouch(ci,cj))return;cons
 function rupSide(k,S){if(RUP_OFF||!RUP_C.length)return;const T=REAL.T.get(k),D=T&&T.rup;if(!D)return;const far=(x,z)=>rupGap(x,z)>2.2;
   if(S.f)S.f=S.f.filter(r=>!D.has(r[0]));if(S.s)S.s=S.s.filter(r=>far(r[1],r[2]));if(S.r)S.r=S.r.filter(r=>far(r[1],r[2]));if(S.a)S.a=S.a.filter(r=>far(r[2],r[3]));if(S.g)S.g.r=S.g.r.filter(r=>far((r[1]+r[3])/200,(r[2]+r[4])/200));for(const n of ['d','x','h'])if(S[n])S[n]=S[n].filter(r=>far(r[0],r[1]));}
 //@@RUPG_END
+//@@MIDG_BEGIN
+// ---- 중앙버스정류장 자리의 바닥 (일꾼과 화면 공용): 실제 구역의 큰길 가운데 보도 섬을 그 구간만 차도로 바꾼다. 나무 · 가로등 · 연석도 치운다 ----
+//   [가운데 x, z, 길 방향 x, z, 앞뒤 반길이, 반폭]  — 화면에서 정류장 자리를 고른 값(midReal)과 같아야 한다. 어긋나면 콘솔에 알린다
+const MID_C=[[1409.19,2481.2,.07304,-.99733,41,8.4],[1352.13,3535.43,.02735,-.99963,33,10],[1454.96,1799.24,-.03487,.99939,41,9.3],[1373.6,3022.7,-.04759,.99887,41,8.4],[1591.57,1219.1,-.62031,.78435,41,11.4]];
+function midIn(x,z,m=0){for(const q of MID_C){const dx=x-q[0],dz=z-q[1];if(Math.abs(dx*q[2]+dz*q[3])<q[4]+m&&Math.abs(-dx*q[3]+dz*q[2])<q[5]+m)return true;}return false;}
+function midRing(P){for(const q of MID_C){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>q[1])!==(b[1]>q[1])&&q[0]<(b[0]-a[0])*(q[1]-a[1])/(b[1]-a[1])+a[0])c=!c;}if(c)return true;}return false;}
+// 다각형 P 를 직선 n·p<=d 로 자른다 → [안, 밖]
+function midClip(P,nx,nz,d){const I=[],O=[],n=P.length;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],p=a[0]*nx+a[1]*nz-d,q=b[0]*nx+b[1]*nz-d;(p<=0?I:O).push(a);if(p<=0!==q<=0){const t=p/(p-q),m=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];I.push(m);O.push(m);}}return [I,O];}
+function midCut(ci,cj,T){const ox=-HALF+210*ci+105,oz=-HALF+210*cj+105,K=.01;for(const [cx,cz,ax,az,L,W] of MID_C){if(Math.abs(cx-ox)>105+L+W||Math.abs(cz-oz)>105+L+W)continue;
+    const bx=-az,bz=ax,E=[[ax,az,cx*ax+cz*az+L],[-ax,-az,-(cx*ax+cz*az)+L],[bx,bz,cx*bx+cz*bz+W],[-bx,-bz,-(cx*bx+cz*bz)+W]],rt=[],cs=[],put=(o,P)=>{for(let i=1;i+1<P.length;i++)for(const v of [P[0],P[i],P[i+1]])o.push(Math.round((v[0]-ox)/K),Math.round((v[1]-oz)/K));};
+    for(const n of ['pt','gt']){const A=T[n];if(!A||!A.length)continue;const o=[];let hit=false;for(let k=0;k+5<A.length;k+=6){let P=[[ox+A[k]*K,oz+A[k+1]*K],[ox+A[k+2]*K,oz+A[k+3]*K],[ox+A[k+4]*K,oz+A[k+5]*K]],far=false;const out=[];
+        for(const e of E)if(P.every(p=>p[0]*e[0]+p[1]*e[1]>=e[2])){far=true;break;}
+        if(!far){for(const [i,e] of E.entries()){const [I,O]=midClip(P,e[0],e[1],e[2]);if(O.length>2)out.push(O);P=I;if(P.length<3)break;
+              }if(P.length>2){hit=true;put(rt,P);for(const O of out)put(o,O);
+              if(n==='pt')for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];for(const s of [0,1]){const e=E[s];if(Math.abs(a[0]*e[0]+a[1]*e[1]-e[2])<.02&&Math.abs(b[0]*e[0]+b[1]*e[1]-e[2])<.02&&Math.hypot(b[0]-a[0],b[1]-a[1])>.05){const f=(b[0]-a[0])*(-e[1])+(b[1]-a[1])*e[0]>0?[a,b]:[b,a];cs.push(...f.flatMap(v=>[Math.round((v[0]-ox)/K),Math.round((v[1]-oz)/K)]));}}}continue;}}
+        for(let q=0;q<6;q++)o.push(A[k+q]);}
+      if(hit)T[n]=new Int16Array(o);}
+    if(rt.length){const o=new Int16Array(T.rt.length+rt.length);o.set(T.rt);o.set(rt,T.rt.length);T.rt=o;}
+    {const A=T.cs,o=[];for(let k=0;k+3<A.length;k+=4){const x=ox+(A[k]+A[k+2])/2*K-cx,z=oz+(A[k+1]+A[k+3])/2*K-cz,q=Math.hypot(A[k+2]-A[k],A[k+3]-A[k+1])*K,u=x*ax+z*az,v=x*bx+z*bz;
+        if(Math.abs(v)>W||Math.abs(u)-q/2>=L){for(let i=0;i<4;i++)o.push(A[k+i]);continue;}if(Math.abs(u)+q/2<=L)continue;   // 구간 끝에 걸친 연석은 바깥 토막만 남긴다
+        const x0=ox+A[k]*K,z0=oz+A[k+1]*K,x1=ox+A[k+2]*K,z1=oz+A[k+3]*K,u0=(x0-cx)*ax+(z0-cz)*az,u1=(x1-cx)*ax+(z1-cz)*az,s=Math.abs(u0)>Math.abs(u1)?1:0,M=Math.sign(s?u0:u1)*L,t=(M-u0)/((u1-u0)||1e-6);if(!(t>0&&t<1))continue;const m=[Math.round((x0+(x1-x0)*t-ox)/K),Math.round((z0+(z1-z0)*t-oz)/K)];if(s)o.push(A[k],A[k+1],...m);else o.push(...m,A[k+2],A[k+3]);}
+      T.cs=new Int16Array(o.concat(cs));}
+    for(const n of ['tr','ft','lp'])T[n]=rupKeep(T[n],3,i=>{const x=ox+T[n][i]*K-cx,z=oz+T[n][i+1]*K-cz;return Math.abs(x*ax+z*az)>L+.6||Math.abs(x*bx+z*bz)>W;});}}
+//@@MIDG_END
 function realTileGen(Cq,lod){
   const T=REAL.T.get(Cq.ci*1000+Cq.cj);if(!T)return;
   const ox=(Cq.X0+Cq.X1)/2,oz=(Cq.Z0+Cq.Z1)/2,K=0.01;
@@ -6944,7 +6968,7 @@ function realBundle(ci,cj){const b=REAL.bnd,of=REAL.meta.off,bi=Math.floor(ci/b)
 // 보행 고리: 묶음마다 [번호, 점 수, x*10, z*10 …]. 같은 고리가 여러 묶음에 들어 있을 수 있다
 function wdRings(A){const D=REAL,G=D.RG;for(let p=0;p+1<A.length;){const id=A[p],n=A[p+1];p+=2;const q=p;p+=n*2;if(WDL.rid.has(id)||n<3)continue;const pts=[];let cx=0,cz=0,x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
     for(let i=0;i<n;i++){const x=A[q+i*2]/10,z=A[q+i*2+1]/10;pts.push([x,z]);cx+=x;cz+=z;x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);}
-    const B={real:true,ring:pts,walk:true,land:true,type:'realwalk',cx:cx/n,cz:cz/n,x0,z0,x1,z1,i:-1,j:-1,id};WDL.rid.set(id,B);D.rings.push(B);
+    const B={real:true,ring:pts,walk:true,land:true,type:'realwalk',cx:cx/n,cz:cz/n,x0,z0,x1,z1,i:-1,j:-1,id};if(midRing(pts))continue;/* 정류장이 들어선 가운데 섬에는 사람이 거닐지 않는다 */WDL.rid.set(id,B);D.rings.push(B);
     for(const [x,z] of pts){const kk=Math.floor(x/40)*100000+Math.floor(z/40);let l=G.get(kk);if(!l)G.set(kk,l=[]);if(l[l.length-1]!==B)l.push(B);}}}
 function realFetch(ci,cj){const k=ci*1000+cj;if(REAL.T.has(k)||REALF.q.has(k)||!REAL.tiles||!REAL.tiles.has(k))return;if((REALF.fail.get(k)||0)>3)return;
   if(REAL.raw.has(k)){realTileSet(ci,cj,REAL.raw.get(k));return;}
@@ -7068,13 +7092,13 @@ function realMedianBuild(){}   // 칸마다 wdMedCell 이 만든다
 function wdMedCell(Q,EL,key){
   const ok=e=>e.ow&&!e.link&&e.cls>=2&&e.nf>0&&e.nb===0&&e.len>12,STEP=4,cell=new Map(),P=[],a=Math.floor(key/1000),b=key-a*1000,near=[];
   const stn=(typeof BUS!=='undefined'&&BUS&&BUS.stations)?[...BUS.stations].map(s=>Array.isArray(s)?{x:s[0],z:s[1]}:s):[];
-  const nearStn=(x,z)=>{for(const s of stn)if(s&&Math.abs(s.x-x)<22&&Math.abs(s.z-z)<22)return true;return false;};
+  const nearStn=(x,z)=>{if(midClr(stn,x,z))return true;for(const s of stn)if(s&&Math.abs(s.x-x)<22&&Math.abs(s.z-z)<22)return true;return false;};
   const own=new Set(EL.map(e=>e.id));for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++)for(const e of WDC.E.get(i*1000+j)||[])if(ok(e))near.push(e);near.sort((p,q)=>p.id-q.id);
   for(const e of near){const r0=rlR(e.a)+1.5,r1=e.len-rlR(e.b)-1.5;if(r1-r0<STEP)continue;const lat=-(e.hw-0.3);
     for(let s=r0;s<=r1+1e-6;s+=STEP){const [x,z,dx,dz]=rlPt(e,1,s,lat);const p={x,z,dx,dz,e:e.id,s,hw:e.hw};P.push(p);const k=Math.floor(x/8)*100000+Math.floor(z/8);let l=cell.get(k);if(!l)cell.set(k,l=[]);l.push(p);}}
   const pos=[],idx=[],Y=0.024,W=0.14,med=[];
   for(let i=0;i<P.length;i++){const p=P[i];if(!own.has(p.e))continue;const q=P[i+1];if(!q||q.e!==p.e)continue;const rx=-p.dz,rz=p.dx,rx2=-q.dz,rz2=q.dx,v=pos.length/3;
-    pos.push(p.x+rx*W,Y,p.z+rz*W,p.x-rx*W,Y,p.z-rz*W,q.x+rx2*W,Y,q.z+rz2*W,q.x-rx2*W,Y,q.z-rz2*W);idx.push(v,v+2,v+1,v+1,v+2,v+3);RMED.lines++;
+    if(!midClr(stn,(p.x+q.x)/2,(p.z+q.z)/2)){pos.push(p.x+rx*W,Y,p.z+rz*W,p.x-rx*W,Y,p.z-rz*W,q.x+rx2*W,Y,q.z+rz2*W,q.x-rx2*W,Y,q.z-rz2*W);idx.push(v,v+2,v+1,v+1,v+2,v+3);RMED.lines++;}
     const mx=(p.x+q.x)/2,mz=(p.z+q.z)/2,ddx=q.x-p.x,ddz=q.z-p.z,L=Math.hypot(ddx,ddz);if(L<0.5)continue;const ux=ddx/L,uz=ddz/L;
     let best=null,bd=1e9;const a0=Math.floor(mx/8),b0=Math.floor(mz/8);
     for(let c=a0-1;c<=a0+1;c++)for(let d=b0-1;d<=b0+1;d++){const l=cell.get(c*100000+d);if(!l)continue;for(const o of l){if(o.e===p.e||o.dx*ux+o.dz*uz>-0.8)continue;const D=Math.hypot(o.x-mx,o.z-mz);if(D<bd){bd=D;best=o;}}}
@@ -8750,15 +8774,15 @@ function busRealMedianCands(L){const pc=L.pieces,P=L.pts,C=L.cum,out=[];
       // 교차 도로(신호 정지선) 가까움 · 건물 안 아님
       const c=[(a[0]+qx)/2,(a[1]+qz)/2];if(busInBld(c[0],c[1],1))continue;
       let dsig=1e9;for(const sg of L.sigs)dsig=Math.min(dsig,Math.abs(sg.s-cl));
-      out.push({p,s,cl,a,qi:i,D:nb[1],c,dsig});}}
+      out.push({p,s,cl,a,qi:i,D:nb[1],Dm:Math.min(nb[1],n0[1],n1[1]),c,dsig});}}
   return out;}
-function busRealMedian(L,anchors,minGap){const cands=busRealMedianCands(L);if(!cands.length)return [];const used=[];
+function busRealMedian(L,anchors,minGap){const cands=busRealMedianCands(L).filter(c=>c.Dm>=9&&c.dsig>=30);if(!cands.length)return [];const used=[];
   const pickBest=(f)=>{let best=null,bv=1e18;for(const c of cands){let ok=true;for(const u of used)if(Math.hypot(u.c[0]-c.c[0],u.c[1]-c.c[1])<minGap){ok=false;break;}if(!ok)continue;const v=f(c);if(v<bv){bv=v;best=c;}}return best;};
   for(const an of anchors){const c=pickBest(c=>Math.hypot(c.c[0]-an[0],c.c[1]-an[1])+(c.dsig>120?40:0)-Math.min(c.D,14)*2);if(c&&Math.hypot(c.c[0]-an[0],c.c[1]-an[1])<300)used.push(c);}
   for(let k=0;k<12;k++){const c=pickBest(c=>(c.dsig>150?60:0)+(Math.hypot(c.a[0]-1370,c.a[1]-2900)*0.002)+hash2(c.c[0]|0,c.c[1]|0,17)*30-Math.min(c.D,14));if(!c)break;used.push(c);}
   return used;}
 
-function busRoute(o){const R=Object.assign({lines:[],types:['ev'],n:4,paint:'#1c7ed6',no:'0',name:''},o);BUS.routes.push(R);return R;}
+function busRoute(o){const R=Object.assign({lines:[],types:['ev'],n:4,paint:'#1c7ed6',no:'0',name:''},o);{const q=parseInt(String(R.paint).slice(1),16),r=q>>16,g=q>>8&255,b=q&255;R.types=r>g*1.2&&r>b*1.2?['old','ev']:R.types.map(t=>t==='old'?'ev':t);}BUS.routes.push(R);return R;}   // busRed: 고속형(광역) 차는 빨강 노선에만
 // 선 위에 버스들을 간격을 두고 놓는다
 function busFill(R){const tot=R.lines.reduce((a,L)=>a+L.len,0);if(tot<50)return;
   for(let k=0;k<R.n;k++){let s=(k+0.37)*tot/R.n;let li=0;while(li<R.lines.length-1&&s>R.lines[li].len){s-=R.lines[li].len;li++;}
@@ -8792,7 +8816,7 @@ function busRealBuild(){const R=REAL;if(BUS.realDone||!R.ready||!REALAI.ok||!R.r
     // N1: 중앙버스전용차로 (안쪽 차로) + 중앙정류소
     const L1=busRealLine(seq,'in');const R1=busRoute({no:'401',name:'동작대로 중앙',lines:[L1],types:['ev','cng','ev','cng','old'],n:9,paint:'#1c6fd0'});
     const cs=busRealMedian(L1,[[1377,2559],[1347,3631]],420);
-    for(const c of cs){const A=[c.a[2],c.a[3]],st=busMedian(c.c,A,c.D,12,'real',{});busBay(st,L1,c.cl,'L');busBay(st,L1,L1.cum[c.qi],'L');st.routes.push(R1.no);}
+    midReal(L1,cs,R1);
     L1.stops.sort((a,b)=>a.s-b.s);
     // N2: 동작대로 가로변 차로 + 가로변 정류소 (신호 교차로 바로 뒤)
     const L2=busRealLine(seq,'out');const R2=busRoute({no:'5412',name:'동작대로 지선',lines:[L2],types:['cng','old','cng','old'],n:6,paint:'#2a9a54'});busRealSide(L2,R2);
@@ -8821,7 +8845,7 @@ function busGridBuild(){if(BUS.gridDone)return;BUS.gridDone=true;
   try{
     for(const I of BUS_GX){const stj=[];for(const jl of BUS_GST)if(busGridHas(I,jl))stj.push(jl);
       for(const jl of stj)BUS.gridSt.set(I*1000+jl,1);
-      const lines=[];const sp0=laneSpec(I,BUS_GJ[0],0,1),lat0=laneOff(sp0,0),wp=3.0,latS=wp+BUS_REAL_PLAT,hlF=10,tap=11;
+      const lines=[];const sp0=laneSpec(I,BUS_GJ[0],0,1),lat0=laneOff(sp0,0),GM=midGeo(0,6.72),latS=GM.vb,hlF=11,tap=10;
       for(const dir of [1,-1]){const j0=dir>0?BUS_GJ[0]:BUS_GJ[1],j1=dir>0?BUS_GJ[1]:BUS_GJ[0];
         const latAt=(j,z)=>{const jl=Math.min(j,j+dir);if(!BUS.gridSt.has(I*1000+jl))return lat0;const zc=(rc(jl)+rc(jl+1))/2;return lat0+(latS-lat0)*(1-bus_sm(hlF,hlF+tap,Math.abs(z-zc)));};
         const {P,sg}=busGridPts(I,dir,j0,j1,latAt),L=busLine(P,{v:BUS.cfg.vGrid,kind:'grid'});L.dir=dir;L.lane='in';
@@ -8830,10 +8854,7 @@ function busGridBuild(){if(BUS.gridDone)return;BUS.gridDone=true;
           const s0=busProj(L,rc(I)-dir*lat0,za,null),s1=busProj(L,rc(I)-dir*lat0,zb,null);if(s1>s0)L.marks.push([s0,s1]);}
         lines.push(L);}
       const nm=I===80?'11':'12',R=busRoute({no:nm,name:'대로 중앙',lines,types:I===80?['ev','cng','ev']:['cng','ev','old'],n:6,paint:I===80?'#1c6fd0':'#2a9a54'});
-      for(const jl of stj){const zc=(rc(jl)+rc(jl+1))/2,A=[0,-1],D=latS*2,st=busMedian([rc(I),zc],A,D,9.5,'grid',{I,jl});st.hw=wp;st.routes.push(nm);
-        const [Lsb,Lnb]=lines;
-        // 상행(북쪽, A 방향) 버스는 +B(동쪽) 쪽 차로, 하행은 서쪽 차로
-        busBay(st,Lnb,busProj(Lnb,rc(I)+latS,zc,null),'L');busBay(st,Lsb,busProj(Lsb,rc(I)-latS,zc,null),'L');}
+      for(const jl of stj)midGrid(I,jl,(rc(jl)+rc(jl+1))/2,lines,nm,GM);
       for(const L of lines)L.stops.sort((a,b)=>a.s-b.s);
       busFill(R);}
   }catch(e){console.warn('버스: 바둑판 노선',e);}
@@ -9021,7 +9042,7 @@ function busRideHint(){const R=player.ride;if(!R)return '';const ok=busRideOK(R.
 // ============================================================
 // 그리기: 문 · 행선판 · 노면 표시
 // ============================================================
-const bus_m=new THREE.Matrix4(),bus_l=new THREE.Matrix4(),bus_r=new THREE.Matrix4(),bus_q=new THREE.Quaternion(),bus_e=new THREE.Euler(),bus_v=new THREE.Vector3(),bus_s=new THREE.Vector3(),bus_y=new THREE.Vector3(0,1,0);
+const bus_m=new THREE.Matrix4(),bus_l=new THREE.Matrix4(),bus_r=new THREE.Matrix4(),bus_q=new THREE.Quaternion(),bus_e=new THREE.Euler(0,0,0,'YXZ'),bus_v=new THREE.Vector3(),bus_s=new THREE.Vector3(),bus_y=new THREE.Vector3(0,1,0);
 function busVis(){if(BUS.vis)return BUS.vis;BUS.vis={led:{},nd:0};
   const mat=new THREE.MeshLambertMaterial({color:0x22384a,transparent:true,opacity:0.88});
   const im=new THREE.InstancedMesh(new THREE.BoxGeometry(0.07,1.95,0.52),mat,160);im.frustumCulled=false;im.count=0;scene.add(im);BUS.vis.doors=im;return BUS.vis;}
@@ -9364,7 +9385,7 @@ function rcFlush(cnt){if(!RC.on)return;rcQual();rcU.night.value=skyMat.uniforms.
       // 바퀴
       if(car.flipped&&d>60||d>140)continue;const M=hid?null:_rcA.fromArray(A,q);if(!M)continue;_rcP.set(x,y+.6,z);if(!_rcF.intersectsSphere(_rcS0.set(_rcP,P.hl+2))&&d>12)continue;
       let wk=d<RC.wd?(P.bus?2:RC_WK[t]||0):3;if(wk===1&&(TOUCH0||RC.ql<2||d>7))wk=4;let W=RC.W[wk]||RC.W[wk=3];if(W.n+4>W.max)W=RC.W[wk=3];if(W.n+4>W.max)continue;const wd=P.hw-(P.bus?.19:.145),ax=P.axle,D=W.im.instanceMatrix.array,F=W.im.geometry.attributes.iL.array;
-      for(let j=0;j<4;j++){const fr=j<2,sd=j%2?1:-1,sp=dead?0:car.spin;_rcE.set(sd>0?sp:-sp,(fr?car.steer:0)+(sd>0?0:Math.PI),0,'YXZ');_rcQ.setFromEuler(_rcE);_rcP.set(sd*wd,P.wr,fr?ax:-(P.axR||ax));_rcS.set(P.bus?1.15:1,P.wr,P.wr);
+      for(let j=0;j<4;j++){const fr=j<2,sd=j%2?1:-1,sp=dead?0:car.spin;_rcE.set(sd>0?sp:-sp,(fr?car.steer:0)+(sd>0?0:Math.PI),0,'YXZ');_rcQ.setFromEuler(_rcE);_rcP.set(sd*wd,rcWy(car,A,q,sd*wd,fr?ax:-(P.axR||ax),j,d),fr?ax:-(P.axR||ax));_rcS.set(P.bus?1.15:1,P.wr,P.wr);
         _rcB.compose(_rcP,_rcQ,_rcS).premultiply(M).toArray(D,W.n*16);F[W.n*4]=0;F[W.n*4+1]=0;F[W.n*4+2]=0;F[W.n*4+3]=dead?-1:0;W.n++;}}
     l.length=0;cnt[t]=0;Sh.visible=Sh.n>0;if(Sh.n)rcUp(Sh.instanceMatrix,Sh.n);
     for(const L of o.L)if(L){const v=L.n>0;for(const im of [L.op,L.gl])if(im){im.count=L.n;im.visible=v;}if(v){rcUp(L.op.instanceMatrix,L.n);rcUp(L.op.instanceColor,L.n);rcUp(L.op.geometry.attributes.iL,L.n);if(L.z>0){L.z--;rcUp(L.op.geometry.attributes.iZ,L.n);}}}}
@@ -9419,7 +9440,7 @@ function vehicleForces(car,h){
   if(thr>0){if(vF<-0.6)brk=Math.max(brk,thr);else{const r=vF/P.vmax;F=P.engine*thr*Math.max(0,1-r*r);}}
   else if(thr<0){if(vF>0.6)brk=Math.max(brk,-thr);else{const r=vF/P.vrev;F=P.engine*0.9*thr*Math.max(0,1-r*r);}}
   b.vx+=fx*F*b.invM*h;b.vz+=fz*F*b.invM*h;
-  let dec=0.3+(thr===0?1.0:0)+brk*P.brake+(car.handbrake?3:0)+(thr===0&&Math.abs(vF)<2?6:0);
+  let dec=0.3+(thr===0?1.0:0)+brk*P.brake*wetK(car,1)+(car.handbrake?3:0)+(thr===0&&Math.abs(vF)<2?6:0);
   const dv=Math.min(Math.abs(vF),dec*h),vF2=vF-Math.sign(vF)*dv;
   b.vx+=fx*(vF2-vF);b.vz+=fz*(vF2-vF);
   car.slip=0;
@@ -9428,7 +9449,7 @@ function vehicleForces(car,h){
     const nx=Math.cos(ang),nz=-Math.sin(ang);
     const vpx=b.vx+b.w*rz,vpz=b.vz-b.w*rx,vLat=vpx*nx+vpz*nz;
     const rn=rz*nx-rx*nz,meff=1/(b.invM+rn*rn*b.invI);
-    let J=-vLat*meff;let grip=P.grip*G*b.m*0.5*h;
+    let J=-vLat*meff;let grip=P.grip*G*b.m*0.5*h*wetK(car,k?2:0);
     if(k===1&&car.handbrake)grip*=0.28;
     if(Math.abs(J)>grip){if(k===1)car.slip=Math.abs(vLat);J=Math.sign(J)*grip;}
     b.vx+=nx*J*b.invM;b.vz+=nz*J*b.invM;b.w+=rn*J*b.invI;
@@ -9753,6 +9774,30 @@ function inpApply(s){if(s&&typeof s.steer==='number'&&s.steer>=0&&s.steer<=2)inp
 {const sb=$('sBtn');if(sb){const b=document.createElement('button');b.id='steerBtn';b.className='btn2';b.title='키보드 · 스틱 조향의 세기와 빠르기';
   b.addEventListener('click',()=>{inpSetLv((INP.lv+1)%3,true);msg('조향 민감도: '+INP_LV[INP.lv].n,'#bfe3ff',1.3);});sb.after(b);inpSetLv(INP.lv,false);}}
 //@@INPUT_END
+//@@KBST_BEGIN
+// ============================================================
+// 키보드 조향 (src/kbst.js): 톡 누르면 조금만, 꾹 누르면 점점 많이. 느릴 때(주차 · 골목 · 유턴)는 금방 끝까지, 빠를 때는 천천히
+//   예전: 어떤 속도에서든 0.25초 만에 끝까지 → 차로를 살짝 맞추려는 손놀림에도 확 꺾였다
+//   KBS_T: [느릴 때 끝까지 걸리는 초, 빠를 때 초, 모양(클수록 처음이 더 부드럽다)] — 조향 단추 부드럽게 · 보통 · 민첩
+// ============================================================
+const KBS_T=[[.75,1.45,1.25],[.55,1.05,1.12],[.30,.50,1.15]];
+{const f=inpKeySteer;inpKeySteer=function(dt){const c=player.car;if(!c||!c.body)return f(dt);const b=c.body,v=Math.abs(b.vx*Math.sin(b.a)+b.vz*Math.cos(b.a)),K=KBS_T[INP.lv]||KBS_T[1],q=clamp((v-3)/10,0,1),T=(K[0]+(K[1]-K[0])*q*q*(3-2*q))*(c.P.bus?1.3:c.P.m>5000?1.2:1);
+  const d=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);if(d!==INP.dir){INP.dir=d;INP.hold=0;}
+  if(keys.Space&&!c.P.bus)return f(dt);   // 핸드브레이크로 미끄러질 때는 예전처럼 빠르게
+  let tgt=0;if(d){INP.hold+=dt;tgt=d*Math.min(1,Math.pow(INP.hold/T,K[2]));}
+  const s=INP.s,back=6-2.2*q;let r;if(d&&Math.sign(s)===-d)r=9-2*q;else if(Math.abs(tgt)<Math.abs(s))r=back;else r=30;
+  INP.s=s+clamp(tgt-s,-r*dt,r*dt);return INP.s;};}
+{const b=document.getElementById('steerBtn');if(b)b.title='키보드 · 스틱 조향: 부드럽게 = 천천히 꺾임 · 보통 · 민첩 = 예전처럼 빠르게';}
+// 바퀴 축의 높이(차체 좌표): 바퀴 자리의 땅 + 반지름. 차체의 숙임 · 기울기 · 출렁임은 바퀴에 옮기지 않는다
+function rcWy(car,A,q,lx,lz,j,d){const P=car.P,b=car.body,wr=P.wr,up=A[q+5];if(car.flipped||car.sunk||!b.grounded||up<.7)return wr;const base=A[q+13]+A[q+1]*lx+A[q+9]*lz;let g;
+  if(d<60){const x=A[q+12]+A[q]*lx+A[q+8]*lz,z=A[q+14]+A[q+2]*lx+A[q+10]*lz,t=groundH(x,z,b.y),W=car.wgy||(car.wgy=[NaN,NaN,NaN,NaN]);if(!(Math.abs(W[j]-t)<.5))W[j]=t;const dt=Math.min(.05,Math.max(.001,time-(car.wgt||0)));W[j]+=(t-W[j])*Math.min(1,dt*30);if(j===3)car.wgt=time;g=W[j];}
+  else g=base-car.hv+lz*car.sp-lx*car.sr;
+  return clamp((g+wr-base)/up,wr-.17,wr+.17);}
+// 젖은 길 · 눈길 (내 차만: 남의 차까지 미끄러지면 길이 막힌다). i 0 앞바퀴 · 1 브레이크 · 2 뒷바퀴(조금 더 미끄러워 꼬리가 흐른다)
+const WETK={rain:[.60,.62,.54],snow:[.42,.42,.38],told:0};
+function wetK(c,i){if(c!==player.car)return 1;const w=clamp(ENV.wet||0,0,1),s=clamp(ENV.snow||0,0,1);if(w<.05&&s<.05)return 1;const a=1-(1-WETK.rain[i])*w,b=1-(1-WETK.snow[i])*s,b0=c.body;
+  if(!WETK.told&&player.state==='play'&&Math.hypot(b0.vx,b0.vz)>8){WETK.told=1;msg(s>w?'❄️ 눈길이에요':'🌧️ 빗길이에요','#bfe3ff',2.6,'미끄러우니 일찍 브레이크를 밟고 천천히 도세요');}return Math.min(a,b);}
+//@@KBST_END
 let lastBtn='';
 function updateTouchButtons(){
   if(!touchMode)return;const car=player.car;
@@ -17600,7 +17645,7 @@ function rxHorn(){const c=player.car,b=c.body,sn=Math.sin(b.a),cs=Math.cos(b.a);
     if(Math.random()<.6){ifxGrab(h,'look',1.4+Math.random()*1.4,{lx:b.x,lz:b.z});if(Math.random()<.6)ifxBub(h,rxPick(['😠','🙉','😒','❓']),1.4);n++;}}RX.stat.horn+=n;}
 // ---- 비: 우산 · 뛰기
 function rxWet(){return ENV.wx==='rain'&&ENV.wet>.18?1:ENV.wx==='snow'&&ENV.snow>.35?2:0;}
-function rxHasU(h){const w=RX.wet;return w&&h.kind==='ped'&&h!==player.h&&!h.post&&!h.mall&&!h.sit&&!h.bus&&!h.taxi&&!h.down&&(h.seed*7.3%1)<(w===1?.7:.3);}
+function rxHasU(h){const w=RX.wet;return w&&!h.inb&&!(typeof SBW==='object'&&SBW&&SBW.K)&&h.kind==='ped'&&h!==player.h&&!h.post&&!h.mall&&!h.sit&&!h.bus&&!h.taxi&&!h.down&&(h.seed*7.3%1)<(w===1?.7:.3);}
 function rxSpd(h){return !RX?1.35: h.kind==='cop'?1.6:RX.wet===1&&!rxHasU(h)&&h.state==='walk'?2.9:1.35;}
 function rxPose(s,h){const U=rxHasU(h)&&!h.rxV&&!h.rxAct;s.umb=clamp((s.umb||0)+(U?.05:-.08),0,1);if(s.umb<.02)return;const P=s.P,a=h.heading,fx=Math.sin(a),fz=Math.cos(a),rx=-fz,rz=fx,k=s.umb;
   rpArm(s,11,P[33]+fx*.23-rx*.06,P[34]-.13,P[35]+fz*.23-rz*.06,rx*.45,-1,rz*.45,k);}
@@ -19531,7 +19576,7 @@ function cabCam(dt,alpha,car,S){const D=S.D;CP.frameOn=CP.frame;CP.car=car;if(CP
   const vF=car.vF||0;CAB.ax=lerp(CAB.ax,clamp((vF-CAB.vz)/Math.max(dt,.004),-12,12),Math.min(1,dt*5));CAB.vz=vF;const ly=CP.ly,back=clamp((Math.abs(ly)-.9)/1.4,0,1),wk=clamp((camera.aspect-1.8)/1.2,0,1),still=FP_STILL.matches?0:1;
   S.inn.updateMatrix();_cpV.set((D.bus?D.drvX:.40*S.sx)-Math.sin(ly)*.05-(D.bus&&BSN.ok===1?bsLean(ly):back*.14),D.eyeY+back*.03+.012*wk+(D.bus&&BSN.ok===1?bsLeanK(ly)*.07:0),D.eyeZ+(D.bus&&BSN.ok===1?bsLeanK(ly)*.10:0)+Math.abs(Math.sin(ly))*.05-back*.05-CAB.ax*.0016*still-.03*wk).applyMatrix4(M);
   let shx=0,shy=Math.sin(time*37)*.0007*clamp(sp/30,0,1.5)*still,shz=0;if(cam.shake>0){shx=rand(-1,1)*cam.shake*.05;shy+=rand(-1,1)*cam.shake*.04;shz=rand(-1,1)*cam.shake*.05;cam.shake=Math.max(0,cam.shake-dt*2.2);}
-  camera.position.set(_cpV.x+shx,_cpV.y+shy,_cpV.z+shz);_cpE.set(-((S.H.inf.vp||.105)+.02*wk+CP.lp),Math.PI+ly,0,'YXZ');_cpQ2.setFromEuler(_cpE);_cpE.order='XYZ';camera.quaternion.copy(_cpQ).multiply(_cpQ2);camera.updateMatrixWorld();
+  camera.position.set(_cpV.x+shx,_cpV.y+shy,_cpV.z+shz);_cpE.set(-((S.H.inf.vp||.105)+.02*wk+CP.lp),Math.PI+ly,0,'YXZ');_cpQ2.setFromEuler(_cpE);_cpE.order='YXZ';camera.quaternion.copy(_cpQ).multiply(_cpQ2);camera.updateMatrixWorld();
   cam.yaw=ha+ly;CP.yPrev=cam.yaw;cam.pitch=.4;CP.pPrev=.4;cam.dist=.3;cam.has=false;
   const port=camera.aspect<1,fv=(65-4*wk)+clamp(sp*.12,0,7)+DRV.fovK*.5+(port?18:0);let pj=false;if(Math.abs(camera.fov-fv)>.05){camera.fov=lerp(camera.fov,fv,Math.min(1,dt*3));pj=true;}if(camera.near!==.06){CP.near0=camera.near;camera.near=.06;pj=true;}if(pj){camera.updateProjectionMatrix();updatePointScale();}
   cabLight(S,car,dt);
@@ -23638,7 +23683,7 @@ function busInSync(alpha){if(!BIN)return;const c=busInCar();BIN.on=!!c;
   else{if(BIN.cp){BIN.cp.grp.visible=false;BIN.cp=null;}const P=CP.sets[c.type];if(P&&!P.hands[0].visible){for(const h of P.hands)h.visible=true;for(const h of P.arms)h.visible=true;}}}
 // ---- 승객 (안에 있을 때만 그린다) ----
 function busPaxNew(){const hm={cShirt:pick(SHIRTS),cPants:pick(PANTS),cHair:pick(HAIRS),cSkin:pick(SKINS),cShoe:pick(SHOES),hairType:Math.random()<0.34?1:0,sleeve:Math.random()<0.3,seed:Math.random()};return hm;}
-function busPaxH(look){return Object.assign({kind:'ped',j:new Float32Array(45),body:{x:0,z:0,y:0,px:0,pz:0,py:0,vx:0,vz:0,vy:0,grounded:true},heading:0,gait:0,phase:0,aim:0,aimPitch:0,sit:true,state:'idle'},look);}
+function busPaxH(look){return Object.assign({kind:'ped',inb:1,j:new Float32Array(45),body:{x:0,z:0,y:0,px:0,pz:0,py:0,vx:0,vz:0,vy:0,grounded:true},heading:0,gait:0,phase:0,aim:0,aimPitch:0,sit:true,state:'idle'},look);}
 function busPaxL(car){const L=car.paxL||(car.paxL=[]),n=Math.max(0,Math.min(20,car.pax||0));while(L.length<n)L.push(busPaxH(busPaxNew()));if(L.length>n)L.length=n;return L;}
 function busPaxIn(car,hm){if(car.paxL&&typeof txLook==='function')car.paxL.push(busPaxH(txLook(hm)));}
 function busPaxOut(car,hm){const o=car.paxL&&car.paxL.shift();if(o)for(const k of ['cSkin','cShirt','cPants','cHair','cShoe','hairType','sleeve','seed'])hm[k]=o[k];}
@@ -32183,7 +32228,7 @@ function lkxRamp(c){const b=c.body,y=b.y||0;if(LKX.off)return undefined;{const D
 //   전기버스 앞 · 뒤의 은색 글자 E L E C  C I T Y 빼기: 아래 BSN 의 word:true 를 false 로 (글자 그림 칸만 비운다)
 // ============================================================
 var BSN={off:/nobusn/.test(location.hash)||!RC.on,ok:0,P:null,TX:null,in:{},lf:{},sg:{},sm:{},mr:{},near:[],fit:{},word:false,t:0,stat:{near:0,leaf:0,sign:0,pax:0}};
-const BSN_I={"old":{"fy":0.95,"ys":2.8,"cy":3.06,"sgl":-1,"bells":[[-0.622,2.25,3.01],[0.262,2.25,3.01],[-0.622,2.25,2.21],[0.262,2.25,2.21],[-0.262,2.25,1.39],[0.262,2.25,1.39],[-0.262,2.25,0.57],[0.262,2.25,0.57],[-0.262,2.25,-2.33],[0.262,2.25,-2.33],[-0.262,2.25,-3.15],[0.262,2.25,-3.15],[-0.262,2.25,-3.95],[0.262,2.25,-3.95],[-0.262,2.25,-4.73],[0.262,2.25,-4.73],[-0.64,2.25,0.253],[-0.64,2.25,-1.253],[0.64,2.25,0.253],[0.64,2.25,-1.253],[-0.6,2.25,3.803]],"seats":[[0.93,3.34,0.0,0.0,0.0,0.285],[0.49,3.34,0.0,0.0,0.0,0.285],[-0.93,3.34,0.0,0.0,2.0,0.66],[0.93,2.54,0.0,0.0,0.0,0.285],[0.49,2.54,0.0,0.0,0.0,0.285],[-0.93,2.54,0.0,0.0,1.0,0.66],[0.93,1.72,0.0,0.0,1.0,0.285],[-0.93,1.72,0.0,0.0,1.0,0.285],[0.49,1.72,0.0,0.0,1.0,0.285],[-0.49,1.72,0.0,0.0,1.0,0.285],[0.93,0.9,0.0,0.0,0.0,0.285],[-0.93,0.9,0.0,0.0,0.0,0.285],[0.49,0.9,0.0,0.0,0.0,0.285],[-0.49,0.9,0.0,0.0,0.0,0.285],[0.93,-2.0,0.0,0.0,0.0,0.285],[0.49,-2.0,0.0,0.0,0.0,0.285],[-0.93,-2.0,0.0,0.0,0.0,0.285],[-0.49,-2.0,0.0,0.0,0.0,0.285],[0.93,-2.82,0.0,0.0,0.0,0.285],[0.49,-2.82,0.0,0.0,0.0,0.285],[-0.93,-2.82,0.0,0.0,0.0,0.285],[-0.49,-2.82,0.0,0.0,0.0,0.285],[0.93,-3.62,0.0,0.0,0.0,0.285],[0.49,-3.62,0.0,0.0,0.0,0.285],[-0.93,-3.62,0.0,0.0,0.0,0.285],[-0.49,-3.62,0.0,0.0,0.0,0.285],[0.93,-4.4,0.0,0.0,0.0,0.285],[0.49,-4.4,0.0,0.0,0.0,0.285],[-0.93,-4.4,0.0,0.0,0.0,0.285],[-0.49,-4.4,0.0,0.0,0.0,0.285],[0.94,-5.03,0.0,0.0,3.0,0.285],[0.47,-5.03,0.0,0.0,3.0,0.285],[0.0,-5.03,0.0,0.0,3.0,0.285],[-0.47,-5.03,0.0,0.0,3.0,0.285],[-0.94,-5.03,0.0,0.0,3.0,0.285]],"wins":[[-1,2.52,3.74,1.74,2.78],[-1,1.36,2.46,1.74,2.78],[-1,0.24,1.3,1.74,2.78],[-1,-2.42,-1.24,1.74,2.78],[-1,-3.62,-2.48,1.74,2.78],[-1,-4.8,-3.68,1.74,2.78],[1,2.52,3.74,1.74,2.78],[1,1.36,2.46,1.74,2.78],[1,0.24,1.3,1.74,2.78],[1,-2.42,-1.24,1.74,2.78],[1,-3.62,-2.48,1.74,2.78],[1,-4.8,-3.68,1.74,2.78],[1,3.92,5.0,1.6,2.78],[0,-0.8,0.8,2.02,2.72]],"ws":[1.5,2.82],"top":3.42,"mir":[[[1.1734,2.1437,6.0115],[1.3674,2.1437,5.9727],[1.3683,2.5175,5.9774],[1.1744,2.5175,6.0161]],[[-0.8397,2.0863,5.9905],[-0.6234,2.0863,6.075],[-0.6265,2.4956,6.0828],[-0.8428,2.4956,5.9984]]]},"ev":{"fy":0.5,"ys":2.56,"cy":2.82,"sgl":0,"bells":[[0.622,1.8,1.6],[-0.622,1.8,1.47],[0.622,1.8,0.88],[-0.622,1.8,0.67],[-0.262,2.16,-2.33],[0.262,2.16,-2.33],[-0.262,2.4,-3.15],[0.262,2.4,-3.15],[-0.262,2.4,-3.95],[0.262,2.4,-3.95],[-0.262,2.4,-4.73],[0.262,2.4,-4.73],[0.572,2.14,3.3],[-0.572,2.14,3.3],[-0.64,1.8,0.253],[-0.64,1.8,-1.253],[0.64,1.8,0.253],[0.64,1.8,-1.253],[-0.6,1.8,3.803]],"seats":[[0.9,3.16,0.42,0.0,5.0,0.6],[-0.9,3.16,0.42,0.0,5.0,0.6],[-0.93,1.8,0.0,0.0,0.0,0.66],[-0.93,1.0,0.0,0.0,0.0,0.66],[0.93,1.93,0.0,0.0,2.0,0.66],[0.93,1.21,0.0,0.0,1.0,0.66],[0.93,-2.0,0.36,0.0,0.0,0.285],[0.49,-2.0,0.36,0.0,0.0,0.285],[-0.93,-2.0,0.36,0.0,0.0,0.285],[-0.49,-2.0,0.36,0.0,0.0,0.285],[0.93,-2.82,0.6,0.0,0.0,0.285],[0.49,-2.82,0.6,0.0,0.0,0.285],[-0.93,-2.82,0.6,0.0,0.0,0.285],[-0.49,-2.82,0.6,0.0,0.0,0.285],[0.93,-3.62,0.6,0.0,0.0,0.285],[0.49,-3.62,0.6,0.0,0.0,0.285],[-0.93,-3.62,0.6,0.0,0.0,0.285],[-0.49,-3.62,0.6,0.0,0.0,0.285],[0.93,-4.4,0.6,0.0,0.0,0.285],[0.49,-4.4,0.6,0.0,0.0,0.285],[-0.93,-4.4,0.6,0.0,0.0,0.285],[-0.49,-4.4,0.6,0.0,0.0,0.285],[0.94,-5.03,0.6,0.0,3.0,0.285],[0.47,-5.03,0.6,0.0,3.0,0.285],[0.0,-5.03,0.6,0.0,3.0,0.285],[-0.47,-5.03,0.6,0.0,3.0,0.285],[-0.94,-5.03,0.6,0.0,3.0,0.285]],"wins":[[-1,2.28,3.72,1.44,2.44],[-1,0.9,2.18,1.44,2.44],[-1,0.3,0.8,1.44,2.44],[-1,-1.8,-1.27,1.44,2.44],[-1,-3.24,-1.9,1.44,2.44],[-1,-4.72,-3.34,1.44,2.44],[1,2.62,3.74,1.44,2.44],[1,1.46,2.52,1.44,2.44],[1,0.3,1.36,1.44,2.44],[1,-2.44,-1.27,1.44,2.44],[1,-3.58,-2.54,1.44,2.44],[1,-4.72,-3.68,1.44,2.44],[1,3.96,4.86,1.31,2.44],[0,-0.9,0.9,2.085,2.62]],"ws":[1.31,2.46],"top":3.31,"mir":[[[1.1734,1.6937,6.0115],[1.3674,1.6937,5.9727],[1.3683,2.0675,5.9774],[1.1744,2.0675,6.0161]],[[-0.8397,1.6363,5.9905],[-0.6234,1.6363,6.075],[-0.6265,2.0456,6.0828],[-0.8428,2.0456,5.9984]]]},"cng":{"fy":0.5,"ys":2.46,"cy":2.72,"sgl":1,"bells":[[-0.622,1.8,1.47],[0.622,1.8,1.47],[0.622,1.8,0.67],[-0.262,2.16,-2.33],[0.622,2.16,-2.33],[-0.262,2.4,-3.15],[0.622,2.4,-3.15],[-0.262,2.4,-3.95],[0.622,2.4,-3.95],[-0.262,2.4,-4.73],[0.262,2.4,-4.73],[0.572,2.14,3.3],[-0.572,2.14,3.3],[-0.64,1.8,0.253],[-0.64,1.8,-1.253],[0.64,1.8,0.253],[0.64,1.8,-1.253],[-0.6,1.8,3.803]],"seats":[[0.9,3.16,0.42,0.0,5.0,0.6],[-0.9,3.16,0.42,0.0,5.0,0.6],[0.93,1.8,0.0,0.0,1.0,0.66],[0.93,1.0,0.0,0.0,2.0,0.66],[-0.93,1.8,0.0,0.0,1.0,0.66],[0.93,-2.0,0.36,0.0,0.0,0.66],[-0.93,-2.0,0.36,0.0,0.0,0.285],[-0.49,-2.0,0.36,0.0,0.0,0.285],[0.93,-2.82,0.6,0.0,0.0,0.66],[-0.93,-2.82,0.6,0.0,0.0,0.285],[-0.49,-2.82,0.6,0.0,0.0,0.285],[0.93,-3.62,0.6,0.0,0.0,0.66],[-0.93,-3.62,0.6,0.0,0.0,0.285],[-0.49,-3.62,0.6,0.0,0.0,0.285],[0.93,-4.4,0.6,0.0,0.0,0.285],[0.49,-4.4,0.6,0.0,0.0,0.285],[-0.93,-4.4,0.6,0.0,0.0,0.285],[-0.49,-4.4,0.6,0.0,0.0,0.285],[0.94,-5.03,0.6,0.0,3.0,0.285],[0.47,-5.03,0.6,0.0,3.0,0.285],[0.0,-5.03,0.6,0.0,3.0,0.285],[-0.47,-5.03,0.6,0.0,3.0,0.285],[-0.94,-5.03,0.6,0.0,3.0,0.285]],"wins":[[-1,2.6,3.72,1.4,2.02],[-1,1.42,2.5,1.4,2.02],[-1,0.28,1.32,1.4,2.02],[-1,-2.32,-1.27,1.4,2.02],[-1,-3.46,-2.42,1.4,2.02],[-1,-4.62,-3.56,1.4,2.02],[-1,2.6,3.72,2.075,2.44],[-1,1.42,2.5,2.075,2.44],[-1,0.28,1.32,2.075,2.44],[-1,-2.32,-1.27,2.075,2.44],[-1,-3.46,-2.42,2.075,2.44],[-1,-4.62,-3.56,2.075,2.44],[1,2.6,3.72,1.4,2.02],[1,1.42,2.5,1.4,2.02],[1,0.28,1.32,1.4,2.02],[1,-2.32,-1.27,1.4,2.02],[1,-3.46,-2.42,1.4,2.02],[1,-4.62,-3.56,1.4,2.02],[1,2.6,3.72,2.075,2.44],[1,1.42,2.5,2.075,2.44],[1,0.28,1.32,2.075,2.44],[1,-2.32,-1.27,2.075,2.44],[1,-3.46,-2.42,2.075,2.44],[1,-4.62,-3.56,2.075,2.44],[1,3.92,5.0,1.4,2.44],[0,-0.72,0.72,1.86,2.42]],"ws":[1.33,2.44],"top":3.04,"mir":[[[1.1689,1.674,5.9914],[1.3712,1.674,5.9505],[1.3727,2.0478,5.9575],[1.1703,2.0478,5.9984]],[[-0.8392,1.6264,5.9697],[-0.6232,1.6264,6.0549],[-0.6267,2.0357,6.0638],[-0.8427,2.0357,5.9786]]]},"evg":{"fy":0.5,"ys":2.56,"cy":2.82,"sgl":0,"bells":[[-0.262,1.8,1.47],[0.262,1.8,1.47],[-0.262,1.8,0.67],[-0.262,2.16,-2.33],[0.262,2.16,-2.33],[-0.262,2.4,-3.15],[0.262,2.4,-3.15],[-0.262,2.4,-3.95],[0.262,2.4,-3.95],[-0.262,2.4,-4.73],[0.262,2.4,-4.73],[0.572,2.14,3.3],[-0.572,2.14,3.3],[-0.64,1.8,0.253],[-0.64,1.8,-1.253],[0.64,1.8,0.253],[0.64,1.8,-1.253],[-0.6,1.8,3.803]],"seats":[[0.9,3.16,0.42,0.0,5.0,0.6],[-0.9,3.16,0.42,0.0,5.0,0.6],[0.93,1.8,0.0,0.0,0.0,0.285],[0.49,1.8,0.0,0.0,0.0,0.285],[-0.93,1.8,0.0,0.0,2.0,0.285],[-0.49,1.8,0.0,0.0,0.0,0.285],[-0.93,1.0,0.0,0.0,1.0,0.285],[-0.49,1.0,0.0,0.0,1.0,0.285],[0.93,-2.0,0.36,0.0,0.0,0.285],[0.49,-2.0,0.36,0.0,0.0,0.285],[-0.93,-2.0,0.36,0.0,0.0,0.285],[-0.49,-2.0,0.36,0.0,0.0,0.285],[0.93,-2.82,0.6,0.0,0.0,0.285],[0.49,-2.82,0.6,0.0,0.0,0.285],[-0.93,-2.82,0.6,0.0,0.0,0.285],[-0.49,-2.82,0.6,0.0,0.0,0.285],[0.93,-3.62,0.6,0.0,0.0,0.285],[0.49,-3.62,0.6,0.0,0.0,0.285],[-0.93,-3.62,0.6,0.0,0.0,0.285],[-0.49,-3.62,0.6,0.0,0.0,0.285],[0.93,-4.4,0.6,0.0,0.0,0.285],[0.49,-4.4,0.6,0.0,0.0,0.285],[-0.93,-4.4,0.6,0.0,0.0,0.285],[-0.49,-4.4,0.6,0.0,0.0,0.285],[0.94,-5.03,0.6,0.0,3.0,0.285],[0.47,-5.03,0.6,0.0,3.0,0.285],[0.0,-5.03,0.6,0.0,3.0,0.285],[-0.47,-5.03,0.6,0.0,3.0,0.285],[-0.94,-5.03,0.6,0.0,3.0,0.285]],"wins":[[-1,2.28,3.72,1.44,2.44],[-1,0.9,2.18,1.44,2.44],[-1,0.3,0.8,1.44,2.44],[-1,-1.8,-1.27,1.44,2.44],[-1,-3.24,-1.9,1.44,2.44],[-1,-4.72,-3.34,1.44,2.44],[1,2.62,3.74,1.44,2.44],[1,1.46,2.52,1.44,2.44],[1,0.3,1.36,1.44,2.44],[1,-2.44,-1.27,1.44,2.44],[1,-3.58,-2.54,1.44,2.44],[1,-4.72,-3.68,1.44,2.44],[1,3.96,4.86,1.31,2.44],[0,-0.9,0.9,2.085,2.62]],"ws":[1.31,2.46],"top":3.31}};
+const BSN_I={"old":{"fy":0.95,"ys":2.8,"cy":3.06,"sgl":-1,"bells":[[-0.622,2.25,2.87],[-0.622,2.25,2.03],[-0.622,2.25,1.19],[0.262,2.25,0.99],[-0.622,2.25,0.35],[0.262,2.25,0.04],[0.262,2.25,-1.86],[-0.262,2.25,-2.38],[0.262,2.25,-2.81],[-0.262,2.25,-3.33],[0.262,2.25,-3.76],[-0.262,2.25,-4.28],[0.262,2.25,-4.61],[-0.64,2.25,0.253],[-0.64,2.25,-1.253],[-0.6,2.25,3.803]],"seats":[[-0.93,3.2,0.0,0.0,1.0,0.66],[-0.93,2.36,0.0,0.0,2.0,0.66],[-0.93,1.52,0.0,0.0,0.0,0.66],[-0.93,0.68,0.0,0.0,0.0,0.66],[0.93,1.32,0.0,0.0,0.0,0.285],[0.49,1.32,0.0,0.0,0.0,0.285],[0.93,0.37,0.0,0.0,0.0,0.285],[0.49,0.37,0.0,0.0,0.0,0.285],[0.93,-0.58,0.0,0.0,0.0,0.285],[0.49,-0.58,0.0,0.0,0.0,0.285],[0.93,-1.53,0.0,0.0,0.0,0.285],[0.49,-1.53,0.0,0.0,0.0,0.285],[0.93,-2.48,0.0,0.0,0.0,0.285],[0.49,-2.48,0.0,0.0,0.0,0.285],[0.93,-3.43,0.0,0.0,0.0,0.285],[0.49,-3.43,0.0,0.0,0.0,0.285],[0.93,-4.28,0.0,0.0,0.0,0.285],[0.49,-4.28,0.0,0.0,0.0,0.285],[-0.93,-2.05,0.0,0.0,0.0,0.285],[-0.49,-2.05,0.0,0.0,0.0,0.285],[-0.93,-3.0,0.0,0.0,0.0,0.285],[-0.49,-3.0,0.0,0.0,0.0,0.285],[-0.93,-3.95,0.0,0.0,0.0,0.285],[-0.49,-3.95,0.0,0.0,0.0,0.285],[0.94,-5.03,0.0,0.0,3.0,0.285],[0.47,-5.03,0.0,0.0,3.0,0.285],[0.0,-5.03,0.0,0.0,3.0,0.285],[-0.47,-5.03,0.0,0.0,3.0,0.285],[-0.94,-5.03,0.0,0.0,3.0,0.285]],"wins":[[-1,2.52,3.74,1.74,2.78],[-1,1.36,2.46,1.74,2.78],[-1,0.24,1.3,1.74,2.78],[-1,-2.42,-1.24,1.74,2.78],[-1,-3.62,-2.48,1.74,2.78],[-1,-4.8,-3.68,1.74,2.78],[1,2.52,3.74,1.74,2.78],[1,1.36,2.46,1.74,2.78],[1,0.24,1.3,1.74,2.78],[1,-1.14,0.14,1.74,2.78],[1,-2.42,-1.24,1.74,2.78],[1,-3.62,-2.48,1.74,2.78],[1,-4.8,-3.68,1.74,2.78],[1,3.92,5.0,1.6,2.78],[0,-0.8,0.8,2.02,2.72]],"ws":[1.5,2.82],"top":3.42,"mir":[[[1.1734,2.1437,6.0115],[1.3674,2.1437,5.9727],[1.3683,2.5175,5.9774],[1.1744,2.5175,6.0161]],[[-0.8397,2.0863,5.9905],[-0.6234,2.0863,6.075],[-0.6265,2.4956,6.0828],[-0.8428,2.4956,5.9984]]]},"ev":{"fy":0.5,"ys":2.56,"cy":2.82,"sgl":0,"bells":[[0.622,1.8,1.6],[-0.622,1.8,1.47],[0.622,1.8,0.87],[-0.622,1.8,0.67],[0.622,1.8,0.13],[0.622,1.8,-0.61],[-0.262,2.16,-2.33],[0.262,2.16,-2.33],[-0.262,2.4,-3.15],[0.262,2.4,-3.15],[-0.262,2.4,-3.95],[0.262,2.4,-3.95],[-0.262,2.4,-4.73],[0.262,2.4,-4.73],[0.572,2.14,3.3],[-0.572,2.14,3.3],[-0.64,1.8,0.253],[-0.64,1.8,-1.253],[-0.6,1.8,3.803]],"seats":[[0.9,3.16,0.42,0.0,5.0,0.6],[-0.9,3.16,0.42,0.0,5.0,0.6],[-0.93,1.8,0.0,0.0,0.0,0.66],[-0.93,1.0,0.0,0.0,0.0,0.66],[0.93,1.93,0.0,0.0,2.0,0.66],[0.93,1.2,0.0,0.0,1.0,0.66],[0.93,0.46,0.0,0.0,1.0,0.66],[0.93,-0.28,0.0,0.0,1.0,0.66],[0.93,-2.0,0.36,0.0,0.0,0.285],[0.49,-2.0,0.36,0.0,0.0,0.285],[-0.93,-2.0,0.36,0.0,0.0,0.285],[-0.49,-2.0,0.36,0.0,0.0,0.285],[0.93,-2.82,0.6,0.0,0.0,0.285],[0.49,-2.82,0.6,0.0,0.0,0.285],[-0.93,-2.82,0.6,0.0,0.0,0.285],[-0.49,-2.82,0.6,0.0,0.0,0.285],[0.93,-3.62,0.6,0.0,0.0,0.285],[0.49,-3.62,0.6,0.0,0.0,0.285],[-0.93,-3.62,0.6,0.0,0.0,0.285],[-0.49,-3.62,0.6,0.0,0.0,0.285],[0.93,-4.4,0.6,0.0,0.0,0.285],[0.49,-4.4,0.6,0.0,0.0,0.285],[-0.93,-4.4,0.6,0.0,0.0,0.285],[-0.49,-4.4,0.6,0.0,0.0,0.285],[0.94,-5.03,0.6,0.0,3.0,0.285],[0.47,-5.03,0.6,0.0,3.0,0.285],[0.0,-5.03,0.6,0.0,3.0,0.285],[-0.47,-5.03,0.6,0.0,3.0,0.285],[-0.94,-5.03,0.6,0.0,3.0,0.285]],"wins":[[-1,2.28,3.72,1.44,2.44],[-1,0.9,2.18,1.44,2.44],[-1,0.3,0.8,1.44,2.44],[-1,-1.8,-1.27,1.44,2.44],[-1,-3.24,-1.9,1.44,2.44],[-1,-4.72,-3.34,1.44,2.44],[1,2.42,3.74,1.44,2.44],[1,1.0,2.34,1.44,2.44],[1,-0.42,0.92,1.44,2.44],[1,-1.84,-0.5,1.44,2.44],[1,-3.26,-1.92,1.44,2.44],[1,-4.72,-3.34,1.44,2.44],[1,3.96,4.86,1.31,2.44],[0,-0.9,0.9,2.085,2.62]],"ws":[1.31,2.46],"top":3.31,"mir":[[[1.1734,1.6937,6.0115],[1.3674,1.6937,5.9727],[1.3683,2.0675,5.9774],[1.1744,2.0675,6.0161]],[[-0.8397,1.6363,5.9905],[-0.6234,1.6363,6.075],[-0.6265,2.0456,6.0828],[-0.8428,2.0456,5.9984]]]},"cng":{"fy":0.5,"ys":2.46,"cy":2.72,"sgl":1,"bells":[[-0.622,1.8,1.47],[0.622,1.8,1.47],[0.622,1.8,0.67],[-0.262,2.16,-2.33],[0.622,2.16,-2.33],[-0.262,2.4,-3.15],[0.622,2.4,-3.15],[-0.262,2.4,-3.95],[0.622,2.4,-3.95],[-0.262,2.4,-4.73],[0.262,2.4,-4.73],[0.572,2.14,3.3],[-0.572,2.14,3.3],[-0.64,1.8,0.253],[-0.64,1.8,-1.253],[-0.6,1.8,3.803]],"seats":[[0.9,3.16,0.42,0.0,5.0,0.6],[-0.9,3.16,0.42,0.0,5.0,0.6],[0.93,1.8,0.0,0.0,1.0,0.66],[0.93,1.0,0.0,0.0,2.0,0.66],[-0.93,1.8,0.0,0.0,1.0,0.66],[0.93,-2.0,0.36,0.0,0.0,0.66],[-0.93,-2.0,0.36,0.0,0.0,0.285],[-0.49,-2.0,0.36,0.0,0.0,0.285],[0.93,-2.82,0.6,0.0,0.0,0.66],[-0.93,-2.82,0.6,0.0,0.0,0.285],[-0.49,-2.82,0.6,0.0,0.0,0.285],[0.93,-3.62,0.6,0.0,0.0,0.66],[-0.93,-3.62,0.6,0.0,0.0,0.285],[-0.49,-3.62,0.6,0.0,0.0,0.285],[0.93,-4.4,0.6,0.0,0.0,0.285],[0.49,-4.4,0.6,0.0,0.0,0.285],[-0.93,-4.4,0.6,0.0,0.0,0.285],[-0.49,-4.4,0.6,0.0,0.0,0.285],[0.94,-5.03,0.6,0.0,3.0,0.285],[0.47,-5.03,0.6,0.0,3.0,0.285],[0.0,-5.03,0.6,0.0,3.0,0.285],[-0.47,-5.03,0.6,0.0,3.0,0.285],[-0.94,-5.03,0.6,0.0,3.0,0.285]],"wins":[[-1,2.6,3.72,1.4,2.02],[-1,1.42,2.5,1.4,2.02],[-1,0.28,1.32,1.4,2.02],[-1,-2.32,-1.27,1.4,2.02],[-1,-3.46,-2.42,1.4,2.02],[-1,-4.62,-3.56,1.4,2.02],[-1,2.6,3.72,2.075,2.44],[-1,1.42,2.5,2.075,2.44],[-1,0.28,1.32,2.075,2.44],[-1,-2.32,-1.27,2.075,2.44],[-1,-3.46,-2.42,2.075,2.44],[-1,-4.62,-3.56,2.075,2.44],[1,2.6,3.72,1.4,2.02],[1,1.42,2.5,1.4,2.02],[1,0.28,1.32,1.4,2.02],[1,-1.16,0.18,1.4,2.02],[1,-2.32,-1.27,1.4,2.02],[1,-3.46,-2.42,1.4,2.02],[1,-4.62,-3.56,1.4,2.02],[1,2.6,3.72,2.075,2.44],[1,1.42,2.5,2.075,2.44],[1,0.28,1.32,2.075,2.44],[1,-1.16,0.18,2.075,2.44],[1,-2.32,-1.27,2.075,2.44],[1,-3.46,-2.42,2.075,2.44],[1,-4.62,-3.56,2.075,2.44],[1,3.92,5.0,1.4,2.44],[0,-0.72,0.72,1.86,2.42]],"ws":[1.33,2.44],"top":3.04,"mir":[[[1.1689,1.674,5.9914],[1.3712,1.674,5.9505],[1.3727,2.0478,5.9575],[1.1703,2.0478,5.9984]],[[-0.8392,1.6264,5.9697],[-0.6232,1.6264,6.0549],[-0.6267,2.0357,6.0638],[-0.8427,2.0357,5.9786]]]},"evg":{"fy":0.5,"ys":2.56,"cy":2.82,"sgl":0,"bells":[[-0.262,1.8,1.47],[0.262,1.8,1.47],[-0.262,1.8,0.67],[0.262,1.8,0.67],[-0.262,2.16,-2.33],[0.262,2.16,-2.33],[-0.262,2.4,-3.15],[0.262,2.4,-3.15],[-0.262,2.4,-3.95],[0.262,2.4,-3.95],[-0.262,2.4,-4.73],[0.262,2.4,-4.73],[0.572,2.14,3.3],[-0.572,2.14,3.3],[-0.64,1.8,0.253],[-0.64,1.8,-1.253],[-0.6,1.8,3.803]],"seats":[[0.9,3.16,0.42,0.0,5.0,0.6],[-0.9,3.16,0.42,0.0,5.0,0.6],[0.93,1.8,0.0,0.0,0.0,0.285],[0.49,1.8,0.0,0.0,0.0,0.285],[-0.93,1.8,0.0,0.0,2.0,0.285],[-0.49,1.8,0.0,0.0,0.0,0.285],[0.93,1.0,0.0,0.0,0.0,0.285],[0.49,1.0,0.0,0.0,0.0,0.285],[-0.93,1.0,0.0,0.0,1.0,0.285],[-0.49,1.0,0.0,0.0,1.0,0.285],[0.93,-2.0,0.36,0.0,0.0,0.285],[0.49,-2.0,0.36,0.0,0.0,0.285],[-0.93,-2.0,0.36,0.0,0.0,0.285],[-0.49,-2.0,0.36,0.0,0.0,0.285],[0.93,-2.82,0.6,0.0,0.0,0.285],[0.49,-2.82,0.6,0.0,0.0,0.285],[-0.93,-2.82,0.6,0.0,0.0,0.285],[-0.49,-2.82,0.6,0.0,0.0,0.285],[0.93,-3.62,0.6,0.0,0.0,0.285],[0.49,-3.62,0.6,0.0,0.0,0.285],[-0.93,-3.62,0.6,0.0,0.0,0.285],[-0.49,-3.62,0.6,0.0,0.0,0.285],[0.93,-4.4,0.6,0.0,0.0,0.285],[0.49,-4.4,0.6,0.0,0.0,0.285],[-0.93,-4.4,0.6,0.0,0.0,0.285],[-0.49,-4.4,0.6,0.0,0.0,0.285],[0.94,-5.03,0.6,0.0,3.0,0.285],[0.47,-5.03,0.6,0.0,3.0,0.285],[0.0,-5.03,0.6,0.0,3.0,0.285],[-0.47,-5.03,0.6,0.0,3.0,0.285],[-0.94,-5.03,0.6,0.0,3.0,0.285]],"wins":[[-1,2.28,3.72,1.44,2.44],[-1,0.9,2.18,1.44,2.44],[-1,0.3,0.8,1.44,2.44],[-1,-1.8,-1.27,1.44,2.44],[-1,-3.24,-1.9,1.44,2.44],[-1,-4.72,-3.34,1.44,2.44],[1,2.42,3.74,1.44,2.44],[1,1.0,2.34,1.44,2.44],[1,-0.42,0.92,1.44,2.44],[1,-1.84,-0.5,1.44,2.44],[1,-3.26,-1.92,1.44,2.44],[1,-4.72,-3.34,1.44,2.44],[1,3.96,4.86,1.31,2.44],[0,-0.9,0.9,2.085,2.62]],"ws":[1.31,2.46],"top":3.31}};
 const BSN_K=['old','ev','cng'],BSN_K4=['old','ev','cng','evg'],BSN_NM={old:'광역 수소버스',ev:'전기 저상버스',cng:'천연가스 저상버스'};
 // 실내 종류: 전기버스는 칠 색에 따라 둘 (파랑 = 검은 봉 · 하늘색 좌석, 초록 = 연두 봉 · 연두 좌석 · 연두 칸막이)
 function bsK(car){const k=car.P.bus;if(k!=='ev')return k;const c=car.pcol;return c&&c.g>c.b*1.15&&c.g>c.r?'evg':'ev';}
@@ -32197,24 +32242,30 @@ if(!BSN.off){delete RC_G.d;RC_G.e=['bus_old','bus_ev','bus_cng'];for(const t of 
   {const go=()=>{if(player.state==='title'){setTimeout(go,300);return;}bsLoad();};setTimeout(go,0);}   // 첫 화면을 늦추지 않게 시작한 뒤에 받는다
   {const f=busRoute;busRoute=function(o){const q=Object.assign({},o),c=bsCol({paint:o.paint||'#1c7ed6'});q.paint={g:'#4fdd38',r:'#de3a30',b:'#3d80f4'}[c];return f(q);};}   // 사진 속 서울 버스 색: 간선 파랑 · 지선 초록 · 광역 빨강
 }
+bus_e.order='YXZ';   // 차체(syncVisuals)와 같은 순서. 예전 기본값 XYZ 는 버스가 숙이거나 기울 때 글씨 판 · 실내 · 문짝을 반대로 기울였다
+// 찌그러짐: 버스는 차체만 47 cm 까지 들어가 좌석과 번호판이 튀어나왔다 → 들어가는 깊이를 12 cm 안으로 줄이고, 글씨 판과 실내도 같은 셈으로 같이 들어가게 한다
+const bsSoft=v=>v.replace('(.36+.11*c.z)','(.09+.03*c.z)').replace('(.12+.045*c.x)','(.035+.015*c.x)').replace('(.06*c.y*smoothstep','(.02*c.y*smoothstep').replace('*ed-.025)','*ed-.008)').replace('*dm*.035','*dm*.010');
+const BS_HV='attribute vec4 iZ;\n'+RC_V.slice(RC_V.indexOf('vec3 rcCr(')),BS_HP='{float h=rcHit(position);if(h>.0){float hl=max(1.,floor(iZ.x)*.1),t=clamp(abs(position.z)/hl,0.,1.),hy=1.-.74*smoothstep(.95,1.45,position.y),ed=smoothstep(.4,1.,t);vec3 c=rcCr(position);transformed.z-=sign(position.z)*h*ed*hy*(.09+.03*c.z);transformed.x-=sign(position.x)*h*smoothstep(.45,.95,abs(position.x))*(.035+.015*c.x)*mix(1.,hy,.7);transformed.y+=h*hy*(.02*c.y*smoothstep(.45,.85,position.y)*ed-.008);}}';
+function bsZ(car,F,o){const z=car.dz,d=car.dead;if(!z&&!d){F[o]=F[o+1]=F[o+2]=F[o+3]=0;return;}const q=i=>Math.min(.985,Math.max(z?z[i]:0,d?.55:0));F[o]=Math.round(car.body.hl*10)+q(0);F[o+1]=q(1);F[o+2]=q(2);F[o+3]=q(3);}
+if(!BSN.off){const m=rcGlBus,f=m.onBeforeCompile;m.onBeforeCompile=sh=>{f(sh);sh.vertexShader=bsSoft(sh.vertexShader);};m.customProgramCacheKey=()=>'rcglassB';}
 function bsTex(){if(BSN.TX)return BSN.TX;const t=BSN.TX=new THREE.TextureLoader().load(TOUCH0?'photo/bus_l.webp':'photo/bus.webp');t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=MAXANI;return t;}
 // 전기버스 유리: 옆 · 뒤는 짙은 선팅(하늘 · 건물이 비친다), 앞유리는 조금만. 밤에는 실내 등이 비쳐 옅게, 내가 버스 안에 있으면 문 유리도 맑게
 const BSG={on:{value:0}};
 function bsTint(ds){const id=ds?'mT2':'mT1';if(BSN[id])return BSN[id];const m=BSN[id]=rcGlass(.36,'#0b1116'),f=m.onBeforeCompile;if(ds)m.side=THREE.DoubleSide;m.envMapIntensity=1.9;
-  m.onBeforeCompile=sh=>{f(sh);sh.uniforms.bsNt=rcU.night;sh.uniforms.bsIn=BSG.on;sh.fragmentShader=sh.fragmentShader.replace('uniform float rcA;','uniform float rcA,bsNt,bsIn;').replace('mix(rcA,.96,f)',ds?'mix(mix(mix(.78,.40,bsNt),.20,bsIn),.96,f)':'mix(mix(mix(.82,.42,bsNt),mix(.52,.34,bsNt),step(4.93,vRp.z)),.97,f)');};m.customProgramCacheKey=()=>'rctint'+(ds?1:0);return m;}
+  m.onBeforeCompile=sh=>{f(sh);sh.vertexShader=bsSoft(sh.vertexShader);sh.uniforms.bsNt=rcU.night;sh.uniforms.bsIn=BSG.on;sh.fragmentShader=sh.fragmentShader.replace('uniform float rcA;','uniform float rcA,bsNt,bsIn;').replace('mix(rcA,.96,f)',ds?'mix(mix(mix(.78,.40,bsNt),.20,bsIn),.96,f)':'mix(mix(mix(.82,.42,bsNt),mix(.52,.34,bsNt),step(4.93,vRp.z)),.97,f)');};m.customProgramCacheKey=()=>'rctint'+(ds?1:0);return m;}
 function bsBody(){if(BSN.mB)return BSN.mB;BSN.mB=rcMatFn(new THREE.MeshStandardMaterial(Object.assign({},rcOpt,{map:bsTex()})),0);
   // 칠 갈래(전기버스): 칠 값 .8 = 초록 버스는 노선 색 · 파랑 버스는 흰색(EV 무늬 둘레 · 넓은 흰 테), .6 = 초록 버스에만 붙는 뒤 광고 띠
   {const m=BSN.mB,f=m.onBeforeCompile;m.onBeforeCompile=sh=>{f(sh);sh.fragmentShader=sh.fragmentShader.replace('mix(.45,1.,rcNight);\n','mix(.17,.66,rcNight);\n');const a='vColor*=mix(vec3(1.),instanceColor.rgb,aux.x);',v=sh.vertexShader;if(!v.includes(a))return;
-    sh.vertexShader=v.replace(a,'float bsG=step(instanceColor.b*1.15,instanceColor.g)*step(instanceColor.r,instanceColor.g);vColor*=mix(vec3(1.),instanceColor.rgb,abs(aux.x-.8)<.02?bsG:abs(aux.x-.6)<.02?0.:aux.x);').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING_COLOR\nif(abs(aux.x-.6)<.02&&!(instanceColor.g>instanceColor.b*1.15&&instanceColor.g>instanceColor.r))transformed=vec3(0.,.6,0.);\n#endif').replace('vAux=aux;','vAux=abs(aux.x-.6)<.02?vec3(0.,aux.yz):aux;');};m.customProgramCacheKey=()=>'rcbus';}
+    sh.vertexShader=bsSoft(v).replace(a,'float bsG=step(instanceColor.b*1.15,instanceColor.g)*step(instanceColor.r,instanceColor.g);vColor*=mix(vec3(1.),instanceColor.rgb,abs(aux.x-.8)<.02?bsG:abs(aux.x-.6)<.02?0.:aux.x);').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING_COLOR\nif(abs(aux.x-.6)<.02&&!(instanceColor.g>instanceColor.b*1.15&&instanceColor.g>instanceColor.r))transformed=vec3(0.,.6,0.);\n#endif').replace('vAux=aux;','vAux=abs(aux.x-.6)<.02?vec3(0.,aux.yz):aux;');};m.customProgramCacheKey=()=>'rcbus';}
   BSN.mD=rcMatFn(new THREE.MeshStandardMaterial(Object.assign({},rcOpt,{map:bsTex(),side:THREE.DoubleSide})),0);BSN.mW=rcGlass(.30,'#16242a');BSN.mW.side=THREE.DoubleSide;return BSN.mB;}
 async function bsLoad(){try{const A=await rcGet(TOUCH0?'i_l':'i_e');bsBody();BSN_K.forEach((k,i)=>{const [a,s,f,m,r]=A.slice(i*5,i*5+5);BSN.in[k]=a;BSN.sg[k]=s.op;BSN.mr[k]=r.op;BSN.lf[k]=[f,m].map(q=>({op:rcIM(q.op,BSN.mD,48,false),gl:null,n:0,g:q}));
       for(const L of BSN.lf[k]){const w=L.gl=rcIM(L.g.gl,BSN.mW,48,false);if(k==='ev')w.material=bsTint(1);w.instanceMatrix=L.op.instanceMatrix;L.g.gl.setAttribute('iL',L.g.op.getAttribute('iL'));L.g.gl.setAttribute('iZ',L.g.op.getAttribute('iZ'));w.renderOrder=1;w.receiveShadow=false;}});
-    BSN.in.evg=A[15]||BSN.in.ev;BSN.whl=A[16]&&A[16].op;BSN.mr.evg=BSN.mr.ev;if(BSN_I.evg)BSN_I.evg.mir=BSN_I.ev.mir;bsInMat();for(const k of BSN_K4){const a=BSN.in[k];a.im=new THREE.InstancedMesh(a.op,BSN.mI,4);a.ig=new THREE.InstancedMesh(a.gl,BSN.mP,4);for(const m of [a.im,a.ig]){m.count=0;m.visible=false;m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m);}a.ig.instanceMatrix=a.im.instanceMatrix;a.ig.renderOrder=2;}
+    BSN.in.evg=A[15]||BSN.in.ev;BSN.whl=A[16]&&A[16].op;BSN.mr.evg=BSN.mr.ev;if(BSN_I.evg)BSN_I.evg.mir=BSN_I.ev.mir;bsInMat();for(const k of BSN_K4){const a=BSN.in[k];{const z=a.iz=new THREE.InstancedBufferAttribute(new Float32Array(16),4).setUsage(THREE.DynamicDrawUsage);a.op.setAttribute('iZ',z);a.gl.setAttribute('iZ',z);}a.im=new THREE.InstancedMesh(a.op,BSN.mI,4);a.ig=new THREE.InstancedMesh(a.gl,BSN.mP,4);for(const m of [a.im,a.ig]){m.count=0;m.visible=false;m.frustumCulled=false;m.matrixAutoUpdate=false;scene.add(m);}a.ig.instanceMatrix=a.im.instanceMatrix;a.ig.renderOrder=2;}
     BSN.ok=1;if(!CAB.off&&!TOUCH0)setTimeout(()=>{cabLoad('e');setTimeout(()=>cabLoad('c'),1500);},1200);}catch(e){console.warn('새 버스 실내를 못 받았습니다',e);BSN.ok=-1;}}
 // ---- 실내 재질: 구운 두 빛 + 창으로 들어온 햇빛 자국 ----
 function bsInMat(){const U=BSN.U={uD:{value:new THREE.Color(1,1,1)},uL:{value:new THREE.Color(.5,.5,.5)},uB:{value:0},uCy:{value:2.7},uS:{value:new THREE.Vector3(0,1,0)},uSc:{value:new THREE.Color(0,0,0)},uMe:{value:new THREE.Vector4(0,-99,0,0)},uStr:{value:new THREE.Vector2(2.49,.21)},uW:{value:Array.from({length:16},()=>new THREE.Vector4())}};
   const m=BSN.mI=new THREE.MeshBasicMaterial({vertexColors:true,map:bsTex(),fog:false});
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 aux;attribute vec4 lx;varying vec4 vI;varying vec3 vLp,vLn;uniform vec4 uMe;uniform vec2 uStr;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifndef USE_INSTANCING\n{float hy=uStr.x+uStr.y*smoothstep(1.25,2.05,-position.z),h=hy-position.y,sx=sign(position.x),sz=3.15-.45*floor((3.15-position.z)/.45+.5);if(uMe.y>0.&&h>.022&&h<.42&&abs(abs(position.x)-.42)<.075&&abs(position.z-sz)<.085){vec2 q=vec2(sx*.42,sz)-uMe.xz;float d=length(q),k=1.-smoothstep(.10,.36,d);if(k>0.){float a=k*1.15;vec2 u=d>.01?q/d:vec2(sx,0.);u=normalize(u+vec2(-sx*.0,uMe.w*.8));transformed.xz+=u*h*sin(a);transformed.y=hy-h*cos(a);}}}\n#endif\nvI=vec4(lx.y*lx.y*1.25,aux.x*aux.x*2.,floor(lx.x*255.+.5),aux.y);vLp=position;vLn=normal;');
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n#ifdef USE_INSTANCING\n'+BS_HV+'\n#endif\nattribute vec3 aux;attribute vec4 lx;varying vec4 vI;varying vec3 vLp,vLn;uniform vec4 uMe;uniform vec2 uStr;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifndef USE_INSTANCING\n{float hy=uStr.x+uStr.y*smoothstep(1.25,2.05,-position.z),h=hy-position.y,sx=sign(position.x),sz=3.15-.45*floor((3.15-position.z)/.45+.5);if(uMe.y>0.&&h>.022&&h<.42&&abs(abs(position.x)-.42)<.075&&abs(position.z-sz)<.085){vec2 q=vec2(sx*.42,sz)-uMe.xz;float d=length(q),k=1.-smoothstep(.10,.36,d);if(k>0.){float a=k*1.15;vec2 u=d>.01?q/d:vec2(sx,0.);u=normalize(u+vec2(-sx*.0,uMe.w*.8));transformed.xz+=u*h*sin(a);transformed.y=hy-h*cos(a);}}}\n#endif\nvI=vec4(lx.y*lx.y*1.25,aux.x*aux.x*2.,floor(lx.x*255.+.5),aux.y);vLp=position;vLn=normal;\n#ifdef USE_INSTANCING\n'+BS_HP+'\n#endif\n');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 varying vec4 vI;varying vec3 vLp,vLn;uniform vec3 uD,uL,uS,uSc;uniform float uB,uCy;uniform vec4 uW[16];
 float bsLamp(){vec3 n=normalize(vLn);float e=0.;for(int i=0;i<2;i++){vec2 d=vec2(i==0?.62:-.62,uCy)-vLp.xy;float r=length(d);e+=max(0.,dot(n.xy,d/r)*.8+.2)/(.45+r);}return (.30+.62*e)*mix(.42,1.,smoothstep(0.,.09,vI.x+vI.y));}
@@ -32239,9 +32290,9 @@ const _bsV=new THREE.Vector3(),_bsQ=new THREE.Quaternion(),_bsM=new THREE.Matrix
 function bsWheel(){const W=RC.W&&RC.W[2],g=BSN.whl;if(!g||!W||W.im.geometry===g)return;for(const n of ['iL','iZ'])g.setAttribute(n,W.im.geometry.getAttribute(n));W.im.geometry=g;}
 // ---- 문짝: 앞문은 경첩으로 이어진 두 짝이 접히고(폴딩), 가운데 문은 두 짝이 안쪽으로 돌며 비켜선다(글라이딩) ----
 // 열림 정도: car.dF(앞문) · car.dR(가운데 문) 0~1. 없으면 예전 car.dOpen
-const bsSide=car=>(car.bus?car.bus.door:car.dSide)==='L'?1:-1,bsDoorV=(car,i)=>{const v=i?car.dR:car.dF;return v===undefined||v===null?(i||bsSide(car)<0?car.dOpen||0:0):v;};
-function bsLeaf(car,M){const k=car.P.bus,act=bsSide(car),dm=car.dead?.9:clamp(1-car.hp/car.hpMax,0,1);
-  for(const [sd,i] of [[-1,0],[-1,1],[1,1]]){const op=i===0||sd===act?clamp(bsDoorV(car,i),0,1):0,q=op*op*(3-2*op),ph=q*1.49,sn=Math.sin(ph),cs=Math.cos(ph),zc=BUS_DOORS[i],dw=BUS_DW[i],w=dw/2;_bsE.set(0,sd>0?0:Math.PI,0);_bsQ.setFromEuler(_bsE);_bsA.compose(_bsV.set(sd*1.268,0,zc),_bsQ,_bsS.set(1,1,1)).premultiply(M);
+const bsSide=()=>-1,bsDoorV=(car,i)=>{const v=i?car.dR:car.dF;return v===undefined||v===null?car.dOpen||0:v;};   // 문은 오른쪽에만 있다
+function bsLeaf(car,M){const k=car.P.bus,dm=car.dead?.9:clamp(1-car.hp/car.hpMax,0,1);
+  for(const i of [0,1]){const sd=-1,op=clamp(bsDoorV(car,i),0,1),q=op*op*(3-2*op),ph=q*1.49,sn=Math.sin(ph),cs=Math.cos(ph),zc=BUS_DOORS[i],dw=BUS_DW[i],w=dw/2;_bsE.set(0,sd>0?0:Math.PI,0);_bsQ.setFromEuler(_bsE);_bsA.compose(_bsV.set(sd*1.268,0,zc),_bsQ,_bsS.set(1,1,1)).premultiply(M);
     for(const s of [1,-1]){const L=BSN.lf[k][i];if(L.n>=48)continue;let r=ph,x=-w*sn,z=0;   // 가운데 문: 앞 모서리는 문틀을 따라 미끄러지고 뒤 모서리가 안으로 들어간다
       if(i===0){r=-ph;x=0;const front=s*(sd>0?1:-1)>0;z=front?0:2*w*(1-cs);}                       // 앞문: 앞쪽 문틀에 붙은 짝 + 거기 이어진 짝
       _bsE.set(0,r,0);_bsB.makeRotationFromEuler(_bsE);_bsB.setPosition(x,0,z);_bsM.makeScale(1,1,-s);_bsM.setPosition(-q*.045,0,s*w);_bsB.premultiply(_bsM).premultiply(_bsA);
@@ -32252,12 +32303,27 @@ function bsEnds(R){const L=R.lines&&R.lines[0],S=L?L.stops:[];if(!S.length)retur
 const BSN_F="'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif";
 function bsRed(R,k){return k==='old'||/^#(c|d|e)[0-9a-f][0-5]/i.test(R.paint||'');}
 function bsCol(R){const c=C(R.paint||'#2f7de0');return c.g>c.b*1.15&&c.g>c.r?'g':c.r>c.b*1.2?'r':'b';}
+// 앞 전광판: ① 번호만 크게 → ② 왼쪽에 주요 정류장 두 줄 · 오른쪽에 번호 → ③ 노선 글자는 꺼지고 서울 그림. 화면 셋을 한 장에 그려 두고(맨 위 150 + 맨 아래 300) 셰이더가 자리만 옮긴다
+//   머무는 시간(초)은 BSL.t. 버스마다 시작이 다르다(car.bsPh)
+const BSL={t:[3,7,2],u:{value:0},sum:12};
+// 점 표시: 1/4 크기로 그린 뒤 켜진 점만 옮겨 찍는다 (폰은 바로 그린다)
+function bsDots(g,y,f){g.save();g.beginPath();g.rect(0,y,1024,150);g.clip();g.fillStyle='#0b0e10';g.fillRect(0,y,1024,150);if(TOUCH0){g.translate(0,y+1);g.scale(4,4);f(g);g.restore();return;}
+  const c=document.createElement('canvas');c.width=256;c.height=37;const q=c.getContext('2d',{willReadFrequently:true});q.fillStyle='#000';q.fillRect(0,0,256,37);f(q);const D=q.getImageData(0,0,256,37).data;g.fillStyle='#171c1f';for(let j=0;j<37;j++)for(let i=0;i<256;i++)g.fillRect(i*4+1,y+j*4+2,2,2);
+  for(let j=0;j<37;j++)for(let i=0;i<256;i++){const k=(j*256+i)*4,m=Math.max(D[k],D[k+1],D[k+2]);if(m<92)continue;const e=255/m*Math.min(1,.45+m/300);g.fillStyle=`rgb(${D[k]*e|0},${D[k+1]*e|0},${D[k+2]*e|0})`;g.fillRect(i*4+.4,y+j*4+1.4,3.3,3.3);}g.restore();}
+function bsLed3(g,R,H0){const [A,B,N]=bsEnds(R),no=String(R.no||''),off=R===BUS_OFFR,G='#3cff80',D='#ff4030',Y='#ffb52e',T=(q,s,x,y,px,c,al='center',mw,w=900)=>{q.font=`${w} ${px}px ${BSN_F}`;q.fillStyle=c;q.textAlign=al;q.textBaseline='middle';q.fillText(s,x,y+px*.05,mw);};
+  if(off){for(const y of [0,H0,H0+150])bsDots(g,y,q=>T(q,'운행 안 함',128,19,27,Y));return;}
+  bsDots(g,0,q=>{q.save();q.translate(128,19);q.scale(no.length>4?1.35:1.75,1);T(q,no,0,0,39,G);q.restore();});
+  const V=N.filter(n=>n!==A&&n!==B),mid=k=>V.length?V[Math.min(V.length-1,Math.floor(V.length*k))]:'',cut=n=>String(n).split(' · ')[0].slice(0,6),L1=[cut(A),cut(mid(.33))],L2=[cut(mid(.67)),cut(B&&B!==A?B:R.name||'')].filter((n,i,a)=>n&&n!==L1[1]&&a.indexOf(n)===i);
+  bsDots(g,H0,q=>{const line=(W,y,c)=>{W=W.filter(Boolean);const n=W.length;W.forEach((s,i)=>T(q,s,n<2?84:44+i*82,y,17,c[i%2],'center',74,800));if(n>1)T(q,'-',85,y,16,D);};line(L1,10,[G,D]);line(L2,28,[D,G]);T(q,no,212,19,no.length>3?32:36,G,'center',80);});
+  // 서울 그림: 해가 뜨는 산 · 탑 · 강물 (지어낸 그림)
+  bsDots(g,H0+150,q=>{q.fillStyle='#ff5a3a';q.beginPath();q.arc(40,17,9,0,7);q.fill();q.fillStyle='#2fd06a';q.beginPath();q.moveTo(8,28);q.lineTo(26,13);q.lineTo(36,21);q.lineTo(54,8);q.lineTo(78,28);q.fill();q.fillStyle='#ffffff';q.fillRect(53,2,2,8);q.fillRect(51,6,6,2);q.strokeStyle='#38a8ff';q.lineWidth=2;for(const y of [31,35]){q.beginPath();for(let x=8;x<=78;x++)q.lineTo(x,y+Math.sin(x*.42+y)*1.2);q.stroke();}
+    q.save();q.translate(168,19);q.scale(1.25,1);T(q,'SEOUL',0,0,32,'#ffffff');q.restore();});}
 const bsWord=(T,x0,x1,y,h)=>{if(!BSN.word)return;const s='ELEC CITY',n=s.length;for(let i=0;i<n;i++)T(s[i],x0+(x1-x0)*(i+.5)/n,y,h,'#eef2f5','center',700);};
-// 전기버스 글씨 그림 (1024 × 512, 자리는 tools 의 signs() 와 같다). 앞 LED: 번호 초록 · 가는 곳 빨강/초록, 뒤 번호판: 하늘색 바탕 흰 숫자
-function bsSignEv(R){const [A,B,N]=bsEnds(R),no=String(R.no||''),off=R===BUS_OFFR,Z=TOUCH0?.5:1,cv=document.createElement('canvas'),gr=bsCol(R)==='g';cv.width=1024*Z;cv.height=512*Z;const g=cv.getContext('2d');g.scale(Z,Z);
+// 전기버스 글씨 그림 (1024 × 812, 자리는 tools 의 signs() 와 같다). 앞 LED: 번호 초록 · 가는 곳 빨강/초록, 뒤 번호판: 하늘색 바탕 흰 숫자
+function bsSignEv(R){const [A,B,N]=bsEnds(R),no=String(R.no||''),off=R===BUS_OFFR,Z=TOUCH0?.5:1,cv=document.createElement('canvas'),gr=bsCol(R)==='g';cv.width=1024*Z;cv.height=812*Z;const g=cv.getContext('2d');g.scale(Z,Z);
   const T=(s,x,y,px,c,al='center',w=900,mw)=>{g.font=`${w} ${px}px ${BSN_F}`;g.fillStyle=c;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y+px*.04,mw);},pc=R.paint||'#2f7de0',G='#46ff8c',D='#ff4a3c',amb='#ffb52e';
   const led=(x,y,w,h,f)=>{g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#0a0d10';g.fillRect(x,y,w,h);f();if(!TOUCH0){g.fillStyle='rgba(0,0,0,.36)';for(let i=x;i<x+w;i+=4)g.fillRect(i,y,1.3,h);for(let j=y;j<y+h;j+=4)g.fillRect(x,j,w,1.3);}g.restore();};
-  led(0,0,1024,150,()=>{g.fillStyle='#1b2126';g.fillRect(8,6,1008,138);T(no,150,78,no.length>3?104:122,off?amb:G,'center',900,262);if(off)T('운행 안 함',640,78,84,amb);else{const V=N.filter(n=>n!==A&&n!==B),v=V.length?V[Math.floor(V.length/2)]:R.name||'';T(A,470,44,56,G,'center',900,330);T('↔',658,44,40,D,'center',900);T(B&&B!==A?B:R.name||'',842,44,56,D,'center',900,330);T(v?v+' 경유':'',656,111,48,G,'center',800,680);}});
+  bsLed3(g,R,512);
   led(0,154,560,84,()=>{T(no,14,198,64,off?amb:G,'left',900,190);T(off?'회송':A+' ↔ '+B,382,198,40,off?amb:D,'center',800,330);});
   T(no,632,197,62,'#f4f8fc','center',900,132);
   g.fillStyle='#062c3c';g.fillRect(704,154,296,196);{const q=g.createLinearGradient(0,160,0,344);q.addColorStop(0,'#2bb6e4');q.addColorStop(1,'#1592cc');g.fillStyle=q;}g.fillRect(712,162,280,180);T(no,852,254,no.length>3?116:136,'#ffffff','center',900,268);
@@ -32271,13 +32337,11 @@ function bsSignEv(R){const [A,B,N]=bsEnds(R),no=String(R.no||''),off=R===BUS_OFF
   bsWord(T,564,1024,407,21);bsWord(T,564,1024,gr?455:431,21);
   if(gr){g.fillStyle='#f4d51e';g.fillRect(564,468,460,40);T('우리는 신호와 정지선을 꼭 지킵니다',794,488,24,'#25282c','center',700,440);}
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=MAXANI;return t;}
-function bsSignTex(R,k){if(k==='ev')return bsSignEv(R);const [A,B,N]=bsEnds(R),no=String(R.no||''),off=R===BUS_OFFR,Z=TOUCH0?.5:1,cv=document.createElement('canvas');cv.width=1024*Z;cv.height=448*Z;const g=cv.getContext('2d');g.scale(Z,Z);
+function bsSignTex(R,k){if(k==='ev')return bsSignEv(R);const [A,B,N]=bsEnds(R),no=String(R.no||''),off=R===BUS_OFFR,Z=TOUCH0?.5:1,cv=document.createElement('canvas');cv.width=1024*Z;cv.height=748*Z;const g=cv.getContext('2d');g.scale(Z,Z);
   const T=(s,x,y,px,c,al='center',w=900,mw)=>{g.font=`${w} ${px}px ${BSN_F}`;g.fillStyle=c;g.textAlign=al;g.textBaseline='middle';g.fillText(s,x,y+px*.04,mw);};
   const pc=R.paint||'#2f7de0',amb='#ffb52e',wt='#f4f8ff',col={g:'#7dff6a',r:'#ff5a4a',b:'#6fc0ff'}[bsCol(R)];
   const led=(x,y,w,h,f)=>{g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle='#050607';g.fillRect(x,y,w,h);f();if(!TOUCH0){g.fillStyle='rgba(0,0,0,.34)';for(let i=x;i<x+w;i+=4)g.fillRect(i,y,1.2,h);for(let j=y;j<y+h;j+=4)g.fillRect(x,j,w,1.2);}g.restore();};
-  // 앞
-  if(k==='cng'&&!off){g.fillStyle='#ffffff';g.fillRect(0,0,1024,150);g.fillStyle=pc;g.fillRect(0,0,372,150);T(no,186,78,118,'#ffffff','center',900,340);const q=[N[0],N[Math.floor(N.length/2)],N[N.length-1]].filter((n,i,a)=>n&&a.indexOf(n)===i),w=650/Math.max(1,q.length);q.forEach((n,i)=>{const cx=372+w*(i+.5);g.strokeStyle='#22314a';g.lineWidth=5;g.beginPath();g.ellipse(cx,75,w*.45,64,0,0,7);g.stroke();const m=n.length>5?[n.slice(0,Math.ceil(n.length/2)),n.slice(Math.ceil(n.length/2))]:[n];m.forEach((s,j)=>T(s,cx,75+(j-(m.length-1)/2)*48,46,'#1a2434','center',900,w*.8));});}
-  else led(0,0,1024,150,()=>{T(no,24,78,118,off?amb:col,'left',900,360);if(off)T('운행 안 함',640,78,84,amb);else{T(A+(B&&B!==A?' ↔ '+B:''),690,50,58,wt,'center',900,620);T(R.name||'',690,112,40,amb,'center',700,620);}});
+  bsLed3(g,R,448);
   led(0,154,560,84,()=>{T(no,14,198,64,off?amb:col,'left',900,190);T(off?'회송':A+' ↔ '+B,382,198,40,wt,'center',800,330);});led(564,154,300,84,()=>T(no,714,198,72,off?amb:col,'center',900,280));
   // 차체 번호 · 문구 (바탕은 비운다)
   T(no,946,196,70,'#ffffff','center',900,150);
@@ -32292,17 +32356,18 @@ function bsSignTex(R,k){if(k==='ev')return bsSignEv(R);const [A,B,N]=bsEnds(R),n
   T({ev:'조용하고 깨끗한 전기버스  ·  타고 내릴 때 뒤를 살펴 주세요',cng:'맑은 하늘을 위해 천연가스로 달립니다',old:'HYDROGEN  ·  물만 내뿜는 수소전기버스'}[k],512,422,38,k==='ev'?'#1c4b8c':'#ffffff','center',800,1010);
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=MAXANI;return t;}
 function bsSign(R,k){const id=k+'|'+R.no;let o=BSN.sm[id];if(o)return o;const m=new THREE.MeshLambertMaterial({map:bsSignTex(R,k),transparent:true,alphaTest:.03,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3});
-  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 lx;varying float vGl;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGl=lx.x*255.;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGl;').replace('#include <emissivemap_fragment>','if(vGl>.5){totalEmissiveRadiance+=diffuseColor.rgb*1.15;diffuseColor.rgb*=.04;}');};m.customProgramCacheKey=()=>'bssign';
-  const g=new THREE.BufferGeometry(),s=BSN.sg[k];for(const n of ['position','normal','uv','lx'])g.setAttribute(n,s.attributes[n]);g.setIndex(s.index);const im=new THREE.InstancedMesh(g,m,12);im.count=0;im.frustumCulled=false;im.visible=false;im.matrixAutoUpdate=false;im.renderOrder=2;scene.add(im);return BSN.sm[id]={im,n:0};}
+  const H0=k==='ev'?512:448,uP={value:new THREE.Vector4(H0/(H0+300),(H0+150)/(H0+300),BSL.t[0],BSL.t[0]+BSL.t[1])};
+  m.onBeforeCompile=sh=>{sh.uniforms.uLt=BSL.u;sh.uniforms.uLp=uP;sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n'+BS_HV+'\nattribute vec4 lx;attribute float iPh;varying float vGl;uniform float uLt;uniform vec4 uLp;').replace('#include <uv_vertex>','#include <uv_vertex>\nif(lx.x*255.>3.5){float t=mod(uLt+iPh,'+BSL.sum.toFixed(1)+');vMapUv.y-=t<uLp.z?0.:t<uLp.w?uLp.x:uLp.y;}').replace('#include <begin_vertex>','#include <begin_vertex>\nvGl=lx.x*255.;'+BS_HP);sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vGl;').replace('#include <emissivemap_fragment>','if(vGl>.5){totalEmissiveRadiance+=diffuseColor.rgb*1.15;diffuseColor.rgb*=.04;}');};m.customProgramCacheKey=()=>'bssign3';
+  const g=new THREE.BufferGeometry(),s=BSN.sg[k];for(const n of ['position','normal','uv','lx'])g.setAttribute(n,s.attributes[n]);g.setIndex(s.index);const ph=new THREE.InstancedBufferAttribute(new Float32Array(12),1).setUsage(THREE.DynamicDrawUsage);g.setAttribute('iPh',ph);const iz=new THREE.InstancedBufferAttribute(new Float32Array(48),4).setUsage(THREE.DynamicDrawUsage);g.setAttribute('iZ',iz);const im=new THREE.InstancedMesh(g,m,12);im.count=0;im.frustumCulled=false;im.visible=false;im.matrixAutoUpdate=false;im.renderOrder=2;scene.add(im);return BSN.sm[id]={im,ph,iz,n:0};}
 // ---- 매 프레임: 버스마다 문 · 글씨 · 가까운 버스 실내 ----
 {const f=busSync;busSync=function(alpha,dt){if(BSN.off||BSN.ok!==1)return f(alpha,dt);if(!BUS.on||!BUS.ready)return;BSN.t+=dt;const V=BUS.vis;if(V){V.doors.count=0;for(const k in V.led)V.led[k].im.count=0;}
-  for(const k of BSN_K)for(const L of BSN.lf[k])L.n=0;for(const k of BSN_K4)BSN.in[k].n=0;for(const id in BSN.sm)BSN.sm[id].n=0;const cx=camera.position.x,cz=camera.position.z,ins=busInCar(),N=BSN.near;BSG.on.value=ins?1:0;bsWheel();N.length=0;let ns=0;
+  for(const k of BSN_K)for(const L of BSN.lf[k])L.n=0;for(const k of BSN_K4)BSN.in[k].n=0;for(const id in BSN.sm)BSN.sm[id].n=0;const cx=camera.position.x,cz=camera.position.z,ins=busInCar(),N=BSN.near;BSG.on.value=ins?1:0;BSL.u.value=BSN.t%(BSL.sum*600);bsWheel();N.length=0;let ns=0;
   for(const car of cars){const k=car.P.bus;if(!k||!rcOn(car))continue;if(car.bell>0)car.bell-=dt;const b=car.body,d=Math.hypot(b.x-cx,b.z-cz);if(d>130)continue;busCarM(car,alpha,bus_m);if(car.flipped)bus_m.elements[13]+=car.P.top*.85;
-    if(d<62)bsLeaf(car,bus_m);if(car!==ins&&!car.dead){const o=bsSign(car.bus?car.bus.route:BUS_OFFR,k);if(o.n<12){bus_m.toArray(o.im.instanceMatrix.array,o.n++*16);ns++;}if(d<(TOUCH0?car.bsIn?15:11:car.bsIn?27:21))N.push([d*(car.bsIn?.72:1),car,bus_m.clone()]);car.bsIn=0;}}
-  N.sort((a,b)=>a[0]-b[0]);const cap=TOUCH0?2:5;if(N.length>cap)N.length=cap;let first=null;for(const [d,car,M] of N){const a=BSN.in[bsK(car)];if(a.n>=4)continue;car.bsIn=1;M.toArray(a.im.instanceMatrix.array,a.n++*16);if(!first){first=car;if(!ins)bsLight(car,M);}}
-  let nl=0;for(const k of BSN_K4){const a=BSN.in[k];a.im.count=a.ig.count=a.n;a.im.visible=a.ig.visible=a.n>0;if(a.n)a.im.instanceMatrix.needsUpdate=true;}
+    if(d<62)bsLeaf(car,bus_m);if(car!==ins&&!car.dead&&!(d>25&&car!==player.car&&!_rcF.intersectsSphere(_rcS0.set(_rcP.set(b.x,b.y+1,b.z),car.P.hl+3)))){const o=bsSign(car.bus?car.bus.route:BUS_OFFR,k);if(o.n<12){o.ph.array[o.n]=car.bsPh||(car.bsPh=.01+Math.random()*BSL.sum);bsZ(car,o.iz.array,o.n*4);bus_m.toArray(o.im.instanceMatrix.array,o.n++*16);ns++;}if(!car.dead&&d<(TOUCH0?car.bsIn?15:11:car.bsIn?27:21))N.push([d*(car.bsIn?.72:1),car,bus_m.clone()]);car.bsIn=0;}}
+  N.sort((a,b)=>a[0]-b[0]);const cap=TOUCH0?2:5;if(N.length>cap)N.length=cap;let first=null;for(const [d,car,M] of N){const a=BSN.in[bsK(car)];if(a.n>=4)continue;car.bsIn=1;bsZ(car,a.iz.array,a.n*4);M.toArray(a.im.instanceMatrix.array,a.n++*16);if(!first){first=car;if(!ins)bsLight(car,M);}}
+  let nl=0;for(const k of BSN_K4){const a=BSN.in[k];a.im.count=a.ig.count=a.n;a.im.visible=a.ig.visible=a.n>0;if(a.n)a.im.instanceMatrix.needsUpdate=a.iz.needsUpdate=true;}
   for(const k of BSN_K){for(const L of BSN.lf[k]){const v=L.n>0;nl+=L.n;for(const m of [L.op,L.gl]){m.count=L.n;m.visible=v;}if(v){rcUp(L.op.instanceMatrix,L.n);rcUp(L.op.instanceColor,L.n);rcUp(L.op.geometry.attributes.iL,L.n);}}}
-  for(const id in BSN.sm){const o=BSN.sm[id];o.im.count=o.n;o.im.visible=o.n>0;if(o.n)o.im.instanceMatrix.needsUpdate=true;}
+  for(const id in BSN.sm){const o=BSN.sm[id];o.im.count=o.n;o.im.visible=o.n>0;if(o.n)o.im.instanceMatrix.needsUpdate=o.ph.needsUpdate=o.iz.needsUpdate=true;}
   BSN.stat.near=N.length;BSN.stat.leaf=nl;BSN.stat.sign=ns;};}
 // ============================================================
 // 2부. 사람: 앉은 자세 맞추기 · 승객 · 버스 안 걷기 · 운전석에서 일어나기 · 거울
@@ -32333,7 +32398,7 @@ const bsFrame=(car,alpha)=>{const b=car.body,x=b.px+(b.x-b.px)*alpha,z=b.pz+(b.z
 const bsHy=k=>BSN_I[k].cy-.585-.055-.075;   // 손목 높이: 손가락이 고리 아래쪽에 걸리게
 // 서 있는 자리: 가운데 문 반대쪽 (문이 열리는 쪽은 비운다)
 const bsLong=j=>j%5===1?.075:0;   // 길게 늘어뜨린 손잡이
-function bsStands(car){const L=bsLayout(car),D=(car.bus?car.bus.door:'R')==='L'?'L':'R',A=L?L.stand.filter(q=>q.kind==='open'&&q.z>-1||q.kind==='mid'&&q.side!==D).map(q=>[q.x,q.z,q.hold[2]]):[];return TOUCH0?A.slice(0,3):A;}
+function bsStands(car){const L=bsLayout(car),D='R',A=L?L.stand.filter(q=>q.kind==='open'&&q.z>-1||q.kind==='mid'&&q.side!==D).map(q=>[q.x,q.z,q.hold[2]]):[];return TOUCH0?A.slice(0,3):A;}
 {const f=busPaxSync;busPaxSync=function(alpha){if(BSN.off||BSN.ok!==1||!RP.ready)return f(alpha);BSN.stat.pax=0;const c=busInCar(),dt=Math.min(.1,Math.max(0,time-(BSN.pt||time)))||1/60;BSN.pt=time;if(c)bsPax(c,alpha,dt,true,20);else if(!TOUCH0&&quality>0&&BSN.near.length&&BSN.near[0][0]<11.5){const q=BSN.near[0][1];if(q&&!q.dead&&cars.includes(q)&&q.bus)bsPax(q,alpha,dt,false,10);}};}
 function bsPax(c,alpha,dt,inside,cap){bsUse(c);const W=bsFrame(c,alpha),k=bsK(c),L=busPaxL(c),me=player.ride&&player.ride.car===c?player.ride:null,cp=camera.position,St=bsStands(c);let ns=0,n=0;c.bsSt=[];
   for(const o of L){if(n>=cap)break;if(me&&me.sit&&o.seat===me.seat&&!o.stand){o.seat=null;}
@@ -32351,12 +32416,10 @@ function bsPax(c,alpha,dt,inside,cap){bsUse(c);const W=bsFrame(c,alpha),k=bsK(c)
   if(inside&&c!==player.car&&!c.dead&&(c.ai||c.driver)&&!(me&&me.own)){const D=cpDims(c.type);if(!BIN.drv){BIN.drv=busPaxH(Object.assign(busPaxNew(),{cShirt:C('#2f5fa8'),cPants:C('#20242c'),seed:.2,hairType:0}));BIN.drv.bsn={};}const o=BIN.drv,x=W.x+D.drvX*W.c+(D.eyeZ-.24)*W.s,z=W.z-D.drvX*W.s+(D.eyeZ-.24)*W.c;const b=o.body;b.x=b.px=x;b.z=b.pz=z;b.y=b.py=W.y;b.vx=b.vz=0;o.heading=W.a;o.sit=true;o.bsn.y0=W.y+.03;bsSit(o,x,W.y+.03,z,W.a);rpPose(o,dt);
     {const s=o._rp,h=(sd)=>{const lx=D.wC[0]+sd*.20,ly=D.wC[1]+.02,lz=D.wC[2]-.02;rpArm(s,sd>0?7:11,W.x+lx*W.c+lz*W.s,W.y-busFloorY(k)+ly,W.z-lx*W.s+lz*W.c,W.c*sd*.6,-1,-W.s*sd*.6,1);};h(1);h(-1);}
     if(Math.hypot(cp.x-x,cp.z-z)>.4)drawHuman(o.j,o,W.s,0,W.c,true);}}
-// ---- 문 앞 자리: 왼쪽 문으로 타고 내릴 때는 가운데 문 하나뿐 (운전석 쪽에는 앞문이 없다) ----
-{const f=busDoorPos;busDoorPos=function(car,idx,off){if(BSN.ok!==1||!(car.bus&&car.bus.door==='L'))return f(car,idx,off);const b=car.body,fx=Math.sin(b.a),fz=Math.cos(b.a),lx=Math.cos(b.a),lz=-Math.sin(b.a),z=BUS_DOORS[1]+(idx?-.3:.3),o=car.P.hw+.35+(off||0);const q=f(car,1,off);const w=[b.x+fx*z+lx*o,b.z+fz*z+lz*o];return q&&q.length>2?Object.assign(q,{0:w[0],1:w[1]}):w;};}
 // ---- 버스 안 걷기: 몸 가운데가 있을 수 있는 네모들 (좌석 · 벽 · 기둥에서 몸 반지름만큼 뗀 것) ----
 // 저상: 가운데 줄 · 뒷문 앞 · 낮은 바닥 빈 공간(벽 쪽 한 줄 좌석 사이) · 바퀴 집 사이 · 앞문 안쪽 · 뒤 통로(한 자리 쪽으로 넓다) · 휠체어 자리
-const bsWL=(g,l,...x)=>[[-.10,.10,-4.45,4.10],[-.90,.90,-.92,-.08],[-.44,l,-1.6,2.60],[-.40,.40,2.52,3.12],[-.86,.10,3.98,4.72],[g<0?-.30:-.10,g>0?.30:.10,-3.72,-1.1],...x];
-const BS_WALK={ev:bsWL(0,.44),evg:[[-.10,.10,-4.45,4.10],[-.90,.90,-.92,-.08],[-.44,.44,-1.6,.40],[-.40,.40,2.52,3.12],[-.86,.10,3.98,4.72],[-.10,.74,.60,1.14]],cng:bsWL(1,.44,[-.84,0,.52,1.26]),old:[[-.10,.10,-4.45,3.95],[-.40,.40,-.92,-.08],[-.44,.10,2.36,4.72]]};
+const bsWL=(g,l,d,...x)=>[[-.10,.10,-4.45,4.10],[-.90,d,-.92,-.08],[-.44,l,-1.6,2.60],[-.40,.40,2.52,3.12],[-.86,.10,3.98,4.72],[g<0?-.30:-.10,g>0?.30:.10,-3.72,-1.1],...x];
+const BS_WALK={ev:bsWL(0,.44,.44),evg:[[-.10,.10,-4.45,4.10],[-.90,.74,-.92,.10],[-.44,.30,-1.6,.40],[-.40,.40,2.52,3.12],[-.86,.10,3.98,4.72]],cng:bsWL(1,.44,.84,[-.84,0,.52,1.26]),old:[[-.10,.10,-4.45,3.95],[-.40,.10,-.92,-.08],[-.44,.10,.30,2.60],[-.10,.80,2.26,3.36],[-.44,.10,2.36,4.72]]};
 const bsWR=k=>BS_WALK[k]||BS_WALK.cng;
 function bsFloor(k,x,z){if(k==='old')return 0;const f=.36;return z>-1.32?0:z>-1.50?f/2:f;}
 function bsWalkOK(car,x,z){let ok=false;for(const r of bsWR(bsK(car)))if(x>=r[0]&&x<=r[1]&&z>=r[2]&&z<=r[3]){ok=true;break;}if(!ok)return false;for(const s of car.bsSt||[])if(Math.hypot(x-s[0],z-s[1])<.40)return false;return true;}
@@ -32365,7 +32428,7 @@ const bsTaken=(car,i)=>{for(const o of car.paxL||[])if(!o.stand&&o.seat===i)retu
 // 창가 자리는 통로 쪽 옆자리가 비어 있어야 들어갈 수 있다
 function bsReach(car,i){if(bsTaken(car,i))return false;const q=BUS_SEATS[i];if(!q)return false;if(Math.abs(q[0])<.6||Math.abs(q[1]+5.03)<.1)return true;const j=BUS_SEATS.findIndex(p=>p!==q&&Math.abs(p[1]-q[1])<.01&&p[0]*q[0]>0&&Math.abs(p[0])<Math.abs(q[0]));return j<0||!bsTaken(car,j);}
 function bsSeatNear(car,x,z,max,test){let b=-1,bd=max;BUS_SEATS.forEach((q,i)=>{if(test&&!test(q,i))return;const d=Math.hypot(q[0]-x,(q[1]+.1)-z);if(d<bd&&bsReach(car,i)){bd=d;b=i;}});return b;}
-{const f=busBoard;busBoard=function(car){bsUse(car);const r=f(car);const R=player.ride;if(r&&R&&R.car===car&&BSN.ok===1&&!R.bs){busPaxL(car);R.bs=1;R.sit=false;const d=R.lz>1.2?0:1,L=car.bus&&car.bus.door==='L';R.lx=(L?1:-1)*(car.P.bus==='old'?.40:.70);R.lz=L?-.5:d?-.5:4.3;[R.lx,R.lz]=bsWalkFix(car,R.lx,R.lz);R.vx=R.vz=0;player.h.sit=false;player.h.bsn={};cam.mode=FP.on||R.prevMode===5?3:1;
+{const f=busBoard;busBoard=function(car){bsUse(car);const r=f(car);const R=player.ride;if(r&&R&&R.car===car&&BSN.ok===1&&!R.bs){busPaxL(car);R.bs=1;R.sit=false;const d=R.lz>1.2?0:1;R.lx=-(car.P.bus==='old'?.40:.70);R.lz=d?-.5:4.3;[R.lx,R.lz]=bsWalkFix(car,R.lx,R.lz);R.vx=R.vz=0;player.h.sit=false;player.h.bsn={};cam.mode=FP.on||R.prevMode===5?3:1;
     msg('🚌 '+(car.bus.route.no||'')+'번 승차 -'+won(BUS_FARE),'#bfe3ff',2.4,touchMode?'스틱으로 걸어 다니고 · 점프 단추로 앉기':'WASD 걸어 다니기 · Space 빈자리에 앉기 · F 하차(달리는 중엔 하차벨)');}return r;};}
 {const f=busRideEnd;busRideEnd=function(force,door){const R=player.ride;f(force,door);if(R){player.h.bsn=null;if((R.prevMode||0)===5||FP.on)cam.mode=5;else if(cam.mode===3&&R.own)cam.mode=0;}};}
 {const f=busRideCtl;busRideCtl=function(dt,playing){const R=player.ride;if(!R||BSN.ok!==1||BSN.off||!R.car||!R.car.P.bus)return f(dt,playing);const car=R.car,hm=player.h,b=hm.body,k=bsK(car);
@@ -32455,17 +32518,17 @@ const BS_LAY={},BS_CLS=['normal','elder','pregnant','back','side','high'];
 function bsLayout(c){const k=typeof c==='string'?c:bsK(c);if(BS_LAY[k])return BS_LAY[k];const I=BSN_I[k];if(!I)return null;const fy=I.fy,ry=I.cy-.585,old=k==='old',R=[];for(let j=0;j<17;j++){const z=+(3.15-.45*j).toFixed(2);const t=old?0:clamp((-z-1.25)/.8,0,1);R.push([z,ry+.21*t*t*(3-2*t)-bsLong(j)]);}
   const seats=I.seats.map(([x,z,d,yw=0,cls=0,ex=.285],i)=>({i,x,z,yaw:yw,y:fy+d,ex,hi:cls===5?1:0,kind:BS_CLS[cls],win:cls!==4&&Math.abs(x)>.6,aisle:[0,clamp(z+(cls===4?0:.12),-4.45,3.85)]}));
   const near=z=>R.reduce((a,b)=>Math.abs(b[0]-z)<Math.abs(a[0]-z)?b:a),H=(x,z)=>{const r=near(z);return [x,r[1]-.13,r[0]];},stand=[],S=(x,z,yaw,hx,hz,o)=>stand.push(Object.assign({x,z,yaw,y:fy+bsFloor(k,0,z),hold:H(hx,hz)},o));
-  if(!old)for(const sd of [1,-1])for(const [z,h] of [[-.32,-.45],[-.84,-.90]])S(sd*.80,z,-sd*Math.PI/2,sd*.455,h,{side:sd>0?'L':'R',kind:'mid'});   // 가운데 넓은 자리: 문 반대쪽 벽에 등을 대고
+  if(!old)for(const [x,z,h] of k==='ev'?[[.54,-.27,-.45],[.80,-.86,-.90]]:[[.80,-.32,-.45],[.80,-.84,-.90]])S(x,z,-Math.PI/2,.455,h,{side:'L',kind:'mid'});   // 가운데 문 맞은편(왼쪽): 벽에 등을 대고. 파랑은 노약자석 옆 · 뒤
   // 빈 공간: 한 줄 좌석 옆(고리 바깥쪽이라 통로 가운데와 고리에 머리가 안 걸린다) · 휠체어 자리 · 뒤쪽 한 자리 옆. h = 잡을 고리 z, out = 창을 보고 선다
-  const g=I.sgl||1,A1=[1.76,2.25],B1=[.93,1.35],OP={ev:[[-.54,...A1],[.62,.62,.45],[-.54,...B1,1],[.54,1.56,1.80,1]],evg:[[.80,.62,.45],[.80,1.10,.90]],cng:[[-.82,.62,.45],[.54,...A1,1],[-.82,1.10,.90],[.54,...B1],[-.54,...A1]],old:[[-.54,2.54,2.70,1]]}[k]||[];
+  const g=I.sgl||1,A1=[1.76,2.25],B1=[.93,1.35],OP={ev:[[-.54,...A1],[.54,.47,.45],[-.54,...B1,1],[.54,1.20,1.35,1]],evg:[[.80,.20,0]],cng:[[-.82,.62,.45],[.54,...A1,1],[-.82,1.10,.90],[.54,...B1],[-.54,...A1]],old:[[.80,2.40,2.25],[.80,2.95,2.70],[-.54,1.10,1.35,1],[-.54,1.94,1.80,1]]}[k]||[];
   for(const [x,z,h,out] of OP){const sd=Math.sign(x);S(x,z,(out?1:-1)*sd*Math.PI/2,sd*.455,h,{kind:'open'});}
   if(!old&&I.sgl!==0)for(const [z,p,out] of [[-2.05,-2.30,1],[-2.86,-3.12,0]])S(g*.50,z,(out?1:-1)*g*Math.PI/2,0,z,{kind:'open',hold:[g*.605,fy+.36+1.22,p]});   // 뒤쪽은 세로 봉을 잡는다
   for(const [z,sd] of [[1.35,1],[.0,-1],[-2.25,1],[-3.15,-1],[-3.60,1],[3.15,1],[2.25,-1]])S(0,z,sd*Math.PI/2,sd*.34,z,{kind:'aisle'});   // 통로 (붐빌 때만)
   const D=(i,s)=>({x:s*1.268,z:BUS_DOORS[i],w:BUS_DW[i]}),p=.64;
   return BS_LAY[k]={k,fy,ceil:I.cy,seats,stand,rings:R.flatMap(([z,y])=>[[.42,y,z],[-.42,y,z]]),
-    aisle:[[-1.05,4.35],[-.45,4.30],[0,4.0],[0,3.4],[0,2.5],[0,-.5],[0,-1.4],[0,-4.45]],exit:{R:[[0,-.5],[-.60,-.5],[-1.05,-.5]],L:[[0,-.5],[.60,-.5],[1.05,-.5]]},
-    front:D(0,-1),rear:D(1,-1),rearL:D(1,1),step:fy,floor:old?[[-4.7,4.95,fy]]:[[-1.32,4.95,fy],[-1.50,-1.32,fy+.18],[-4.7,-1.50,fy+.36]],walk:bsWR(k).map(r=>r.slice()),
-    card:{f:[-.32,fy+(k==='cng'?1.12:1.20),4.72],r:[-p+.03,fy+1.13,.36],r2:[-p+.03,fy+1.13,-1.36],rL:[p-.03,fy+1.13,.36],rL2:[p-.03,fy+1.13,-1.36]},cash:[-.60,fy+1.02,4.90],
+    aisle:[[-1.05,4.35],[-.45,4.30],[0,4.0],[0,3.4],[0,2.5],[0,-.5],[0,-1.4],[0,-4.45]],exit:{R:[[0,-.5],[-.60,-.5],[-1.05,-.5]],L:[[0,-.5],[-.60,-.5],[-1.05,-.5]]},
+    front:D(0,-1),rear:D(1,-1),rearL:D(1,-1),step:fy,floor:old?[[-4.7,4.95,fy]]:[[-1.32,4.95,fy],[-1.50,-1.32,fy+.18],[-4.7,-1.50,fy+.36]],walk:bsWR(k).map(r=>r.slice()),
+    card:{f:[-.32,fy+(k==='cng'?1.12:1.20),4.72],r:[-p+.03,fy+1.13,.36],r2:[-p+.03,fy+1.13,-1.36],rL:[-p+.03,fy+1.13,.36],rL2:[-p+.03,fy+1.13,-1.36]},cash:[-.60,fy+1.02,4.90],
     bells:I.bells||[],step2:old?null:[.42,3.38,3.76,.18],
     driver:{x:.66,z:4.40,y:fy,eye:[.66,fy+1.42,4.55]}};}
 // 운전석 스위치 자리 (버스 좌표): {이름:[x,y,z,반지름]}. 값은 운전석 모형에서 온다
@@ -32558,6 +32621,9 @@ function bxLab(){if(BXS.lab)return BXS.lab;const Z=TOUCH0?.5:1,cv=document.creat
   const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=MAXANI;return BXS.lab={A,m:new THREE.MeshBasicMaterial({map:t,transparent:true,toneMapped:false,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})};}
 function bxLabGeo(H,g){const A=bxLab().A,P=[],U=[],I=[];for(const [gn,nm,q] of H.lab){const a=A[nm];if(gn!==g||!a)continue;const b=P.length/3;P.push(...q);U.push(a[0],a[1],a[2],a[1],a[2],a[3],a[0],a[3]);I.push(b,b+1,b+2,b,b+2,b+3);}if(!I.length)return null;const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.Float32BufferAttribute(P,3));o.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));o.setIndex(I);return o;}
 // ---- 조립 ----
+// 큰 핸들(지름 50 cm · 두꺼운 테): 손은 옆(9시 · 3시 조금 위)을 잡아 계기판을 가리지 않고, 테가 두꺼운 만큼 손바닥을 떼고 손가락을 덜 오므린다
+if(!BSN.off&&!CAB.off){if(typeof HND_L==='object')HND_L.bus.ha=1.18;CAB_HP.bha=1.18;
+  if(typeof hndPose==='function'){const f=hndPose;hndPose=function(S,st,W){const t=S.D.bus&&S.H.inf.rt?S.H.inf.rt-.0155:0,g=CAB_HP.gr,z=g[2];if(t>0)g[2]=z+t;f(S,st,W);g[2]=z;if(t>0)for(const u of HND.U)u.value=Math.max(u.value,Math.min(.5,t*26));};}}
 {const f=cabMake;cabMake=function(t){const S=f(t);if(S&&S.O.bx)try{bxMake(S);}catch(e){console.warn('버스 운전석',e);}return S;};}
 function bxMake(S){const H=S.H,G=CAB.m[S.O.f].G,inn=S.inn,mk=(g,p)=>{const o=new THREE.Mesh(g,CAB.mat);o.frustumCulled=false;o.receiveShadow=true;p.add(o);return o;},lb=(n,p)=>{const q=bxLabGeo(H,n);if(q){const o=new THREE.Mesh(q,bxLab().m);o.renderOrder=5;o.frustumCulled=false;p.add(o);}};
   S.bx={sw:{},an:{},col:'',scr:{},k:S.O.f};lb('body',inn);lb('wheel',S.wI);if(S.ndl){for(const o of S.ndl)o.parent.visible=false;S.ndl=null;}
@@ -32689,10 +32755,13 @@ function boLay(car){if(typeof bsLayout==='function'&&typeof BSN==='object'&&!BSN
     front:D(0,-1),rear:D(1,-1),rearL:D(1,1),floor:[[-5.3,5,fy]],walk:[[-.10,.10,-5,3.9],[-.90,.90,-.92,-.08],[-.86,.10,3.7,4.72]],card:{f:[-.24,fy+1.08,4.80],r:[-.61,fy+1.13,.30],rL:[.61,fy+1.13,.30]},bells:[],driver:{x:.66,z:4.40,y:fy}};}
 // ---- 소리: 공기 '치익' · 닫힘 부저 '삐 삐' · 경고음 · 카드 '삑' · 문짝 '툭' (전부 합성) ----
 function boSndMake(){const c=AU.ctx;if(BOP.snd||!c||typeof SND!=='object'||SND.st!==2)return;BOP.snd=1;const sr=c.sampleRate,W=2*Math.PI/sr,mk=(k,T,F)=>{const b=c.createBuffer(1,Math.floor(sr*T),sr);F(b.getChannelData(0),b.length);SND.B.set(k,[b]);};
-  mk('bo_air',.85,(a,n)=>{let l=0,h=0;for(let i=0;i<n;i++){const t=i/sr,w=Math.random()*2-1;l+=(w-l)*(.62-.35*Math.min(1,t*1.6));h+=(l-h)*.06;const e=Math.min(1,t*70)*Math.exp(-t*4.6)+.10*Math.exp(-Math.pow((t-.62)/.035,2));a[i]=(l-h)*.85*e;}});
-  mk('bo_rel',.4,(a,n)=>{let l=0,h=0;for(let i=0;i<n;i++){const t=i/sr;l+=(Math.random()*2-1-l)*.7;h+=(l-h)*.12;a[i]=(l-h)*.8*Math.min(1,t*160)*Math.exp(-t*11);}});
-  const bz=(k,f,on,gap,m,g)=>mk(k,(on+gap)*m+.05,(a,n)=>{for(let i=0;i<n;i++){const t=i/sr,p=t%(on+gap);if(t>(on+gap)*m||p>on)continue;const e=Math.min(1,p*400)*Math.min(1,(on-p)*250);let v=0;for(const [h,q] of [[1,1],[3,.33],[5,.16]])v+=q*Math.sin(W*f*h*i);a[i]=v*g*e;}});
-  bz('bo_bz',960,.15,.13,2,.34);bz('bo_wn',1480,.07,.055,4,.36);bz('bo_no',620,.09,.05,2,.30);
+  // 문 바람 소리: 귀를 찌르던 고음을 걷어 낸 부드러운 '푸쉬이' (두 번 거른 바람 · 천천히 일어났다 잦아든다)
+  mk('bo_air',.95,(a,n)=>{let l=0,m=0,h=0;for(let i=0;i<n;i++){const t=i/sr,k=.15-.075*Math.min(1,t*1.5);l+=(Math.random()*2-1-l)*k;m+=(l-m)*k;h+=(m-h)*.012;const x=Math.min(1,t/.07),e=x*x*(3-2*x)*Math.exp(-t*3.6)*Math.min(1,(.95-t)*8);a[i]=(m-h)*2.1*e;}});
+  mk('bo_rel',.42,(a,n)=>{let l=0,m=0,h=0;for(let i=0;i<n;i++){const t=i/sr;l+=(Math.random()*2-1-l)*.17;m+=(l-m)*.17;h+=(m-h)*.02;a[i]=(m-h)*1.7*Math.min(1,t*45)*Math.exp(-t*9.5);}});
+  // 하차벨: 맑고 둥근 '딩~동~' (실로폰처럼 위 배음은 먼저 사라진다)
+  mk('bo_bell',1.9,(a,n)=>{for(const [t0,f,g] of [[0,1046.5,.40],[.34,830.6,.44]])for(let i=Math.floor(t0*sr);i<n;i++){const j=i-Math.floor(t0*sr),t=j/sr,x=Math.min(1,t/.006),e=x*Math.min(1,(1.9-t0-t)*12);a[i]+=g*e*(Math.sin(W*f*j)*Math.exp(-t*3.4)+.30*Math.sin(W*f*2*j)*Math.exp(-t*6.5)+.12*Math.sin(W*f*3.98*j)*Math.exp(-t*17)+.22*Math.sin(W*f*1.0035*j)*Math.exp(-t*2.8));}});
+  const bz=(k,f,on,gap,m,g)=>mk(k,(on+gap)*m+.05,(a,n)=>{for(let i=0;i<n;i++){const t=i/sr,p=t%(on+gap);if(t>(on+gap)*m||p>on)continue;const e=Math.min(1,p*400)*Math.min(1,(on-p)*250);let v=0;for(const [h,q] of [[1,1],[2,.18],[3,.07]])v+=q*Math.sin(W*f*h*i);a[i]=v*g*e;}});
+  bz('bo_bz',784,.16,.14,2,.26);bz('bo_wn',1480,.07,.055,4,.36);bz('bo_no',620,.09,.05,2,.30);
   const tap=(k,L)=>mk(k,.12*L.length+.32,(a,n)=>{for(const [t0,T,f] of L)for(let i=Math.floor(t0*sr);i<Math.min(n,Math.floor((t0+T)*sr));i++){const p=i/sr-t0;a[i]+=(Math.sin(W*f*i)+.25*Math.sin(W*2*f*i))*.42*Math.min(1,p*600)*Math.min(1,(T-p)*300);}});
   tap('bo_tap_ok',[[0,.085,2350]]);tap('bo_tap_xfer',[[0,.07,2350],[.12,.07,2350]]);tap('bo_tap_out',[[0,.10,1650]]);tap('bo_tap_no',[[0,.42,820]]);
   mk('bo_thud',.3,(a,n)=>{let l=0;for(let i=0;i<n;i++){const t=i/sr;l+=(Math.random()*2-1-l)*.25;a[i]=.6*Math.sin(W*(95-60*t)*i)*Math.exp(-t*26)+l*.5*Math.exp(-t*60);}});
@@ -32716,11 +32785,11 @@ function boDoorTick(car,dt){const bo=boOf(car),L=boSd(car)>0;
   if(bo.tm>0){bo.tm-=dt;if(bo.tm<=0){bo.tm=0;bo.f=0;}}
   if(L&&bo.f)bo.f=0;
   for(let i=0;i<2;i++){const k=i?'dR':'dF',T=i?bo.r:bo.f;let v=car[k]||0;
-    if(T){bo.cl[i]=0;if(v<1){if(!bo.op[i]){bo.op[i]=1;boS(car,'bo_air',.5);}v=Math.min(1,v+dt/1.3);if(v===1){bo.op[i]=0;boS(car,'bo_thud',.22);}}}
-    else if(v>0){bo.op[i]=0;if(!bo.cl[i]){bo.cl[i]=1;bo.ct[i]=.25;boS(car,'bo_bz',.30);}
+    if(T){bo.cl[i]=0;if(v<1){if(!bo.op[i]){bo.op[i]=1;boS(car,'bo_air',.17);}v=Math.min(1,v+dt/1.3);if(v===1){bo.op[i]=0;boS(car,'bo_thud',.09);}}}
+    else if(v>0){bo.op[i]=0;if(!bo.cl[i]){bo.cl[i]=1;bo.ct[i]=.25;boS(car,'bo_bz',.18);}
       if(boStep(car,i)){if(i)bo.r=1;else bo.f=1;bo.cl[i]=0;BOP.stat.reopen++;if(boMineC(car)){boS(car,'bo_wn',.4);if(car===player.car&&!car.ai)msg('발판에 손님이 있어요','#ffb84a',1.6,'다 오르내린 뒤에 닫아 주세요');}}
-      else if(bo.ct[i]>0){bo.ct[i]-=dt;if(bo.ct[i]<=0)boS(car,'bo_air',.38);}
-      else{v=Math.max(0,v-dt/1.55);if(v===0){bo.cl[i]=0;boS(car,'bo_thud',.34);}}}
+      else if(bo.ct[i]>0){bo.ct[i]-=dt;if(bo.ct[i]<=0)boS(car,'bo_air',.15);}
+      else{v=Math.max(0,v-dt/1.55);if(v===0){bo.cl[i]=0;boS(car,'bo_thud',.11);}}}
     car[k]=v;}
   car.dOpen=car._do=Math.max(car.dF,car.dR);
   // 닐링: 저상버스는 문이 열리면 문 쪽으로 살짝 내려앉는다
@@ -32738,13 +32807,13 @@ function boPress(k){const c=boDriver();if(!c)return false;const bo=boOf(c),S=BOP
     if(!op&&sp>BO_MAXV){boS(c,'bo_wn',.32);msg('완전히 멈춘 뒤에 열 수 있어요','#ffb84a',1.5);BOP.anim[k]=.55;return true;}
     if(k==='f')bo.f=op?0:1;else{bo.r=op?0:1;bo.rA=0;bo.rOff=op?1:0;}bo.tm=0;if(!op&&!S.sb){S.sb=1;boS(c,'bo_rel',.2);}return true;}
   if(k==='sb'){S.sb=S.sb?0:1;boS(c,'bo_rel',.25);msg('정류장 브레이크 '+(S.sb?'걸림':'풀림'),'#bfe3ff',1.1);return true;}
-  if(k==='pb'){S.pb=S.pb?0:1;boS(c,'bo_air',.35);msg('주차 브레이크 '+(S.pb?'당김':'풀림'),'#bfe3ff',1.1);return true;}
+  if(k==='pb'){S.pb=S.pb?0:1;boS(c,'bo_air',.15);msg('주차 브레이크 '+(S.pb?'당김':'풀림'),'#bfe3ff',1.1);return true;}
   if(k==='kn'){S.kn=S.kn?0:1;msg(c.P.bus==='old'?'이 버스는 차체를 못 낮춰요':'닐링 '+(S.kn?'켜짐 · 문 쪽으로 낮춤':'꺼짐'),'#bfe3ff',1.2);return true;}
   if(k==='lt'){S.lt=S.lt?0:1;msg('실내등 '+(S.lt?'켜짐':'꺼짐'),'#bfe3ff',1);return true;}
   if(k==='hz'||k==='ac'||k==='hl'){S[k]=S[k]?0:1;msg(BO_N[k]+(S[k]?' 켜짐':' 꺼짐'),'#bfe3ff',1);return true;}
   if(k==='an'){S.an=1;BOP.anT=.45;boAnn(c,true);return true;}
   if(k==='em'){if(sp>BO_MAXV){boS(c,'bo_wn',.32);return true;}bo.r=1;if(!L)bo.f=1;S.sb=1;S.em=1;BOP.anT=.8;msg('비상 개폐: 문을 모두 열었어요','#ffb84a',1.6);return true;}
-  if(k==='D'||k==='N'||k==='R'){if(k==='N'){S.pb=1;boS(c,'bo_air',.3);}else{S.pb=0;if((player.gear==='R')!==(k==='R'))toggleGear();}return true;}
+  if(k==='D'||k==='N'||k==='R'){if(k==='N'){S.pb=1;boS(c,'bo_air',.14);}else{S.pb=0;if((player.gear==='R')!==(k==='R'))toggleGear();}return true;}
   if(k==='horn'){keys.KeyH=true;setTimeout(()=>{keys.KeyH=false;},420);return true;}
   return true;}
 // 1 앞문 · 2 뒷문 · 3 정류장 브레이크 · 4 닐링 · 5 실내등. (운전 중에는 물건 칸이 화면에 없어 1~5 가 비어 있다)
@@ -32754,7 +32823,7 @@ addEventListener('keydown',e=>{const k=BO_KEY[e.code];if(!k||e.ctrlKey||e.metaKe
 {const f=inpDrive;inpDrive=function(c,dt){f(c,dt);if(!BOP.off&&c.P.bus&&!c.dead)boDrive(c,dt);};}
 function boDrive(c,dt){const S=BOP.sw,op=(c.dOpen||0)>.03||!!c.bo&&!!(c.bo.f||c.bo.r),want=Math.abs(c.throttle),sp=boSp(c);
   if(op){if(want>.12){BOP.lamp.block=1;BOP.blk=time;BOP.stat.blk++;if(time-BOP.blT>6){BOP.blT=time;boS(c,'bo_no',.3);const bo=boOf(c),a=[],W=boSd(c)>0?'왼쪽 문':'뒷문';if(bo.f||c.dF>.03)a.push(touchMode?'앞문':'1 앞문');if(bo.r||c.dR>.03)a.push(touchMode?W:'2 '+W);msg('문이 열려 있어서 안 나가요','#ffb84a',2,a.join(' · ')+'을 닫으세요');}}c.throttle=0;}
-  else if(want>.12&&(S.sb||S.pb)){if(S.sb){S.sb=0;boS(c,'bo_rel',.28);}if(S.pb){BOP.pbT=(BOP.pbT||0)+dt;if(BOP.pbT>.35){S.pb=0;BOP.pbT=0;boS(c,'bo_air',.3);}}}
+  else if(want>.12&&(S.sb||S.pb)){if(S.sb){S.sb=0;boS(c,'bo_rel',.28);}if(S.pb){BOP.pbT=(BOP.pbT||0)+dt;if(BOP.pbT>.35){S.pb=0;BOP.pbT=0;boS(c,'bo_air',.14);}}}
   else BOP.pbT=0;
   // 페달 브레이크: 짧게 밟으면 부드럽게(약 2.5 m/s²), 꾹 밟고 있으면 1초쯤 뒤 끝까지 (키보드로도 손님을 안 넘어뜨리고 설 수 있게)
   if(INP.brk>.05&&!keys.Space){BOP.bkH=(BOP.bkH||0)+dt;const m=sp<.2?1:.21+.79*clamp((BOP.bkH-.55)/.75,0,1);if(c.brake<=INP.brk+1e-6)c.brake=Math.min(c.brake,m);}else BOP.bkH=0;
@@ -32882,7 +32951,7 @@ function boOut(car,o){const A=car.paxL,i=A.indexOf(o);if(i<0)return null;const F
 // ---- 내릴 사람 고르기 · 하차벨 ----
 function boChoose(car,ent,k){const L=boLay(car),A=boInit(car);let n=0;for(const o of A)if(o.al)n++;const u=boUsed(car),C=A.filter(o=>!o.al&&(o.st==='seat'||o.st==='std')&&(k>=99||o.bd>0)).filter(o=>{if(o.st!=='seat')return true;const q=boSeat(L,o.seat),m=q&&boMate(L,q);return q&&!boTight(L,q)&&(!m||!u.has(m.i))||k>=99;}).sort((a,b)=>b.bd+b.seed*2-a.bd-a.seed*2);
   for(const o of C){if(n>=k)break;o.al=1;n++;}return n;}
-function boBell(car,o){const L=boLay(car);car.bell=90;boS(car,'bell',.42);if(!BOP.snd)AU.chime&&AU.chime();if(o){let b=null,bd=1.0;for(const q of L.bells||[]){const d=Math.hypot(q[0]-o.x,q[1]-(o.y+1.0),q[2]-o.z-.1);if(d<bd){bd=d;b=q;}}if(b){o.rg=.95;o.hd=b;}}
+function boBell(car,o){const L=boLay(car);car.bell=90;boS(car,'bo_bell',.22);if(!BOP.snd)AU.chime&&AU.chime();if(o){let b=null,bd=1.0;for(const q of L.bells||[]){const d=Math.hypot(q[0]-o.x,q[1]-(o.y+1.0),q[2]-o.z-.1);if(d<bd){bd=d;b=q;}}if(b){o.rg=.95;o.hd=b;}}
   if(car===player.car)msg('🔴 하차벨','#ff8f7a',1.5,'다음 정류장에서 내릴 손님이 있어요');}
 const boRem=(car,ent)=>{const st=ent.L&&ent.L.stops[ent.si];if(!st)return 1e9;return BJ&&BJ.on&&BJ.car===car?(BJ.d===undefined?1e9:BJ.d):st.s-ent.s;};
 // 한 구간의 일: 구간이 바뀌면 내릴 사람을 정하고 → 벨 → 일어나기
@@ -33085,7 +33154,7 @@ function boWalkMe(R,car,dt){const W=R.wk,s=boSd(car),L=boLay(car);if(W.tp>0){W.t
   W.v+=(v-W.v)*Math.min(1,dt*9);const m=Math.min(d,W.v*dt);R.lx+=ux*m;R.lz+=uz*m;W.a=Math.atan2(ux,uz);}
 {const f=busRideCtl;busRideCtl=function(dt,playing){const R=player.ride;if(!R||BOP.off||!boBsn()||!R.car||!R.car.P.bus)return f(dt,playing);const car=R.car,e=car.bus,s=boSd(car),L=boLay(car);
     if(!R.wk&&!R.own&&playing&&pressed.KeyF&&e&&e.mode==='dwell'&&!e.leaving&&car.dR>.5){pressed.KeyF=false;if(R.sit){const q=BUS_SEATS[R.seat];R.sit=false;if(q){R.lx=clamp(q[0],-.4,.4);R.lz=q[1]+.38;}}const w=boWaitAt(L,s,0),P=[];if(Math.abs(R.lx)>.14&&!(R.lz>-1&&R.lz<0))P.push([0,R.lz]);if(R.lz>.1)P.push([0,.12]);else if(R.lz<-1)P.push([0,-1.06]);P.push([w[0],w[1],1],[s*1.0,-.36],[s*2.05,-.44]);R.wk={m:'out',p:P,y:0,t:0,v:0};}
-    const b0=car.bell>0;if(!R.wk){f(dt,playing);if(player.ride===R&&!b0&&car.bell>0)boS(car,'bell',.42);return;}
+    const b0=car.bell>0;if(!R.wk){f(dt,playing);if(player.ride===R&&!b0&&car.bell>0)boS(car,'bo_bell',.22);return;}
     const W=R.wk;boWalkMe(R,car,dt);if(R.wk&&W.done){const F=boFr(car),q=boWd(F,R.lx,R.lz),a=car.body.a+(W.a||0);busRideEnd(false,1);const b=player.h.body;if(!insideStatic(q[0],q[1],b.y+.5,.3)){b.x=b.px=q[0];b.z=b.pz=q[1];b.y=b.py=groundH(q[0],q[1],F.y+.6);}player.h.heading=a;if(cam.mode===5||FP.on)cam.yaw=a;return;}
     R.up=.2;R.tx=R.lx;R.tz=R.lz;f(dt,false);if(player.ride!==R)return;const hm=player.h,b=hm.body,ax=Math.abs(R.lx);if(ax>.94){const F=boFr(car),yo=W.m==='in'?W.y:boOutY(car,F,s*1.7,R.lz),k=clamp((ax-.96)/.42,0,1);b.y=F.y+lerp(L.fy,yo,k*k*(3-2*k));}
     hm.gait=lerp(hm.gait,W.v>.2?.45:0,Math.min(1,dt*8));hm.phase+=W.v*dt*2.3;if(W.a!==undefined&&W.v>.2){const a=car.body.a+W.a;hm.heading=lerpAng(hm.heading,a,dt*8);if(cam.mode===3)cam.yaw+=angDiff(cam.yaw,a)*Math.min(1,dt*3.2);}};}
@@ -33648,7 +33717,7 @@ void main(){vec3 n=normalize(vN),d=normalize(vP-vE);if(dot(n,d)>0.)n=-n;float f=
 function skUni(){const v4=()=>new THREE.Vector4(0,3,1,1),v3=()=>new THREE.Vector3(.6,.6,.6);return {uM:{value:SK.nomap||(SK.nomap=skMapTex(new Uint8Array(4*12).map((_,i)=>((i>>2)%3===2?[0,0,0,128]:[0,150,150,255])[i%4]),1,1,12))},uF:{value:new THREE.Vector4(0,0,1,1)},uR:{value:new THREE.Vector2(1,0)},uL:{value:[v4(),v4(),v4(),v4()]},uCe:{value:[v3(),v3(),v3(),v3()]},uFc:{value:[v3(),v3(),v3(),v3()]},uG:SK.gain,uPx:{value:.2},uAge:{value:.5},uTm:SK.time};}
 function skMapTex(d,w,h,n){const t=new THREE.DataArrayTexture(d,w,h,n);t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;return t;}
 function skMat(kind,U,tex){const D={};if(SK_LO)D.SK_LOW=1;if(kind==='surf')D.SK_SURF=1;if(kind==='sign')D.SK_SIGN=1;const gls=kind==='glass'||kind==='gmov';if(kind==='mov'||kind==='gmov')D.SK_MOV=1;if(kind==='por')D.SK_POR=1;const u=Object.assign({},U,{tA:kind==='surf'?SK.cm:tex?{value:tex}:SK.atl});if(kind==='sign')u.tL=skLedTex();if(D.SK_MOV)u.uO={value:new Float32Array(SK_MV)};
-  const m=new THREE.ShaderMaterial({uniforms:u,defines:D,vertexShader:SK_VS,fragmentShader:gls?SK_FG:SK_FS,side:gls?THREE.DoubleSide:THREE.FrontSide,transparent:gls,depthWrite:!gls});if(kind==='sign'){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;}return m;}
+  const m=new THREE.ShaderMaterial({uniforms:u,defines:D,vertexShader:SK_VS,fragmentShader:gls?SK_FG:SK_FS,side:gls?THREE.DoubleSide:THREE.FrontSide,transparent:gls,depthWrite:!gls});if(kind==='sign'){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-6;}return m;}
 // ---------- 3. 그물 담는 그릇 ----------
 // 얼룩 재질: 바탕에 곱한다 (흰색 = 그대로). 멀면 옅어진다
 function skDecMat(){return new THREE.ShaderMaterial({uniforms:{tA:SK.atl},transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.DstColorFactor,blendDst:THREE.ZeroFactor,blendEquation:THREE.AddEquation,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3,
@@ -36285,8 +36354,8 @@ function rupCars(c,car){const L=c.L,p=SUB_PIT(L.id),h0=typeof tlH==='function'?t
 const _ruA=new THREE.Vector3(.8,.82,.84),_ruV=new THREE.Vector3();
 function rupLight(on){const M=typeof TNX==='object'&&TNX.S&&TNX.S.M&&TNX.S.M.op;if(!M||!M.uniforms.uSky)return;const U=M.uniforms;if(!on){if(U.uSky.value){U.uSky.value=0;U.uAmb.value.copy(_ruA);U.uSunC.value.set(0,0,0);}return;}
   const nt=RUP.nt||0,h=hemi.intensity,k=Math.min(2.2,h*.95)*(1-nt)+.16*nt;U.uSky.value=1;U.uAmb.value.set(.62*k+.05,.66*k+.055,.72*k+.07);_ruV.copy(sun.position).sub(sun.target.position).normalize();U.uSun.value.copy(_ruV);const q=Math.max(0,_ruV.y)*Math.min(3.2,sun.intensity)*.42*(1-nt*.8);U.uSunC.value.set(sun.color.r*q,sun.color.g*q,sun.color.b*q);}
-// 역 내장 셰이더에도 땅 높이를 더한다 (땅속에서는 uTerA.w = 0 이라 그대로)
-if(typeof TL_GLSL==='string'&&typeof TL==='object'&&!TL.off&&!RUP.off){const f=THREE.ShaderMaterial.prototype.onBeforeCompile;THREE.ShaderMaterial.prototype.onBeforeCompile=function(sh,r){if(/attribute vec4 aN;attribute vec4 aQ/.test(sh.vertexShader)&&!this.isRawShaderMaterial){sh.vertexShader=TL_GLSL+sh.vertexShader.replace(/projectionMatrix\*modelViewMatrix\*vec4\((p|q),1\.\)/g,'projectionMatrix*viewMatrix*tlUp(modelMatrix*vec4($1,1.))');sh.uniforms.tTer={value:TLU.t};sh.uniforms.uTerA={value:TLU.a};sh.uniforms.uTerB={value:TLU.b};return;}return f.call(this,sh,r);};}
+// 역 내장 셰이더에도 땅 높이를 더한다. 세계 좌표(수천 m)를 거쳐 카메라로 가면 mm 씩 떨려 벽에 붙은 그림이 모두 깜빡이므로, 카메라 기준 자리에 높이만 더한다 (땅속에서는 uTerA.w = 0 이라 그대로)
+if(typeof TL_GLSL==='string'&&typeof TL==='object'&&!TL.off&&!RUP.off){const f=THREE.ShaderMaterial.prototype.onBeforeCompile;THREE.ShaderMaterial.prototype.onBeforeCompile=function(sh,r){if(/attribute vec4 aN;attribute vec4 aQ/.test(sh.vertexShader)&&!this.isRawShaderMaterial){sh.vertexShader=TL_GLSL+sh.vertexShader.replace(/projectionMatrix\*modelViewMatrix\*vec4\((p|q),1\.\)/g,'projectionMatrix*(modelViewMatrix*vec4($1,1.)+vec4(viewMatrix[1].xyz*tlD((modelMatrix*vec4($1,1.)).xyz),0.))');sh.uniforms.tTer={value:TLU.t};sh.uniforms.uTerA={value:TLU.a};sh.uniforms.uTerB={value:TLU.b};return;}return f.call(this,sh,r);};}
 // 건물에 붙은 옛 지하철 문 → 그 역 출구 앞으로
 function rupDoorIn(s){const e=s.X[0];if(!e)return false;intFade(420,()=>{const b=player.h.body;b.x=b.px=e.x-e.ax*2;b.z=b.pz=e.z-e.az*2;b.y=b.py=groundH(b.x,b.z,2);b.vx=b.vy=b.vz=0;player.h.heading=cam.yaw=e.a;cam.has=false;msg('🚇 '+s.n+'역','#bfe3ff',2.6,'계단으로 올라가면 개찰구예요');});return true;}
 {const f=camRay;camRay=function(ox,oy,oz,dx,dy,dz,m){let t=f(ox,oy,oz,dx,dy,dz,m);if(RUP.off||SBW.K)return t;if(SBW.ride){const top=SUB_Y+SBW.ride.fy+2.02,lo=SUB_Y+SBW.ride.fy+.35;if(dy>1e-4)t=Math.min(t,(top-oy)/dy);else if(dy<-1e-4)t=Math.min(t,(lo-oy)/dy);return Math.max(.1,t);}if(!RUP.at)return t;const s=RUP.at.s,T=s.T[0];const r=oy-s.PY;if(r>-.5&&r<3.4){const [u,v]=subUV(T,ox,oz);if(Math.abs(u)<T.PL/2+2&&Math.abs(v)<T.ov+1){const dv=dx*T.cs-dz*T.sn,sg=Math.sign(v)||1,h=T.e+.42;if(T.isl){const k=T.e-.42;if(dv>1e-4)t=Math.min(t,(k-v)/dv);else if(dv<-1e-4)t=Math.min(t,(-k-v)/dv);}else if(sg*dv<-1e-4)t=Math.min(t,(sg*v-h)/(-sg*dv));}}if(oy>Math.min(s.HY,s.PY)-.5){for(let q=.3;q<t;q+=.25){const y=oy+dy*q,c=camCeil(ox+dx*q,oz+dz*q,oy);if(y>c-.25){t=Math.max(.3,q-.1);break;}}}return Math.max(.1,t);};}
@@ -36610,6 +36679,61 @@ phnEta=function(b){const R=BUS.routes.find(r=>r.lines.includes(b.L));if(!R)retur
 {const f=updateWanted;updateWanted=function(dt){f(dt);bisTick(dt);};}
 if(window.GAME)Object.assign(GAME,{BIS,bisWant,bisEta,bisBuild,bisDraw});
 //@@BIS_END
+//@@MIDS_BEGIN
+// ============================================================
+// 중앙버스정류장 (src/mids.js · tools/apply_mids.py): 서울식 — 버스가 길 한가운데 차로로 달리고, 정류장은 그 버스의 오른쪽에 방향마다 따로 있다
+//   단면(한쪽): 가운데 노란 선 | 버스 차로 | 승강장(폭 2.7~3.4 m) | 일반 차로. 타고 내리는 문은 언제나 오른쪽
+//   좌표: st.c = 승강장 가운데, A = 그 방향의 진행 방향, B = 오른쪽. 버스는 B 의 - 쪽에 선다
+// ============================================================
+// (1.63 = 버스 반폭 + 문 틈. 이 함수들은 묶음이 돌기 전 busInit 에서도 불리므로 바깥 상수를 쓰지 않는다)
+// D: 두 버스 차로 가운데 사이 거리(원래 자리). 버스 차로 가운데 vb · 승강장 폭 pw · 승강장 가운데 vp
+function midGeo(D,vo){const o=vo||D/2+1.45,pw=Math.min(3.4,o-1.63-1.78),vb=o-pw-1.63;return {vb,pw,vp:vb+1.63+pw/2};}
+// 한 방향 승강장
+function midStation(c0,A,G,hl,world,extra){const B=[-A[1],A[0]],c=[c0[0]+B[0]*G.vp,c0[1]+B[1]*G.vp],hw=G.pw/2,P=(u,v)=>[c[0]+A[0]*u+B[0]*v,c[1]+A[1]*u+B[1]*v];
+  const st=busMk(Object.assign({kind:'median',one:1,world,c,A,B,D:0,hl,hw,G,c0,name:busName(c[0],c[1],'median')},extra||{})),hd=busHead(-B[0],-B[1]),cu=hl>=12?7:hl-4.2;
+  for(const u of [-cu,cu])for(const k of [-1,0,1]){const p=P(u+k*.95,hw-.72);st.seats.push({x:p[0],z:p[1],a:hd,sd:-1,u});}
+  for(const u of [4.6,3.2,1.8,.4,-1.2]){const p=P(u,-(hw-.85));st.stand.push({x:p[0],z:p[1],a:hd,sd:-1});}
+  st.want=touchMode?3:4;return st;}
+// 노선 선을 정류장 앞뒤에서 길 가운데로 옮긴다 (점만 옮기고 거리 · 방향 · 속도 상한은 다시 셈한다)
+function midShift(L,W){const p=L.pts,P=[];let n=0;for(let i=0;i<L.n;i++){let x=p[i*2],z=p[i*2+1];const h=L.hd[i];
+    for(const w of W){const dx=x-w.c[0],dz=z-w.c[1],u=dx*w.A[0]+dz*w.A[1],e=Math.abs(u);if(e>=w.hl+w.tap||Math.sin(h)*w.A[0]+Math.cos(h)*w.A[1]<.8)continue;const v=dx*w.B[0]+dz*w.B[1];if(v<-1||v>16)continue;
+      const k=1-bus_sm(w.hl,w.hl+w.tap,e),d=(w.vb-v)*k;x+=w.B[0]*d;z+=w.B[1]*d;n++;}P.push([x,z]);}
+  const N=busLine(P,{v:L.v,kind:L.kind});for(const k of ['pts','cum','len','vp','turn','hd'])L[k]=N[k];return n;}
+// 실제 구역: 후보 c (busRealMedianCands) 로 두 방향 승강장을 놓는다
+function midReal(L,cs,R){const W=[],T=[];for(const c of cs){if(!MID_C.some(q=>Math.hypot(q[0]-c.c[0],q[1]-c.c[1])<3))console.warn('중앙정류장 자리표가 어긋남',c.c);const A=[c.a[2],c.a[3]],G=midGeo(Math.min(c.D,c.Dm||c.D)),hl=12,tap=clamp(c.dsig-hl-6,14,26);for(const s of [1,-1]){const a=[A[0]*s,A[1]*s],w={c:c.c,A:a,B:[-a[1],a[0]],vb:G.vb,hl:hl+1,tap};W.push(w);T.push([c,a,G,hl,tap,w,s]);}}
+  midShift(L,W);for(const [c,a,G,hl,tap,w,s] of T){const st=midStation(c.c,a,G,hl,'real',{mg:[c.c[0],c.c[1],hl+tap+3],tap,D0:c.D,cl:s>0?1:0}),x=c.c[0]+w.B[0]*G.vb,z=c.c[1]+w.B[1]*G.vb;busBay(st,L,busProj(L,x,z,s>0?c.cl:L.cum[c.qi]),'R');st.routes.push(R.no);}midMarks(L);}
+// 버스전용차로 파란 칠이 정류장 앞에서 끊기지 않게 잇는다
+function midMarks(L){const M=L.marks.map(q=>q.slice());for(const b of L.stops)if(b.st.one)M.push([Math.max(0,b.s-14),Math.min(L.len,b.s+14)]);M.sort((a,b)=>a[0]-b[0]);const o=[];for(const q of M){const l=o[o.length-1];if(l&&q[0]<=l[1]+.5)l[1]=Math.max(l[1],q[1]);else o.push(q);}L.marks=o;}
+// 바둑판: 한 칸의 두 방향
+function midGrid(I,jl,zc,lines,nm,G){for(const [L,dir] of [[lines[0],1],[lines[1],-1]]){const A=[0,dir],st=midStation([rc(I),zc],A,G,9.5,'grid',{I,jl,cl:dir>0?1:0,tap:0});st.routes.push(nm);busBay(st,L,busProj(L,rc(I)-dir*G.vb,zc,null),'R');}}
+// ---- 모양 ----
+{const f=busBuildStation;busBuildStation=function(st){if(st.built||!st.one)return f(st);st.built=true;st.statics=[];
+  if(!BUS.mat){BUS.mat=new THREE.MeshLambertMaterial({vertexColors:true});grmStat(BUS.mat);BUS.glowMat=new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false});}
+  const mb=new MB(),gl=new MB(),{A,B,c,hl,hw}=st,P=(u,v)=>[c[0]+A[0]*u+B[0]*v,c[1]+A[1]*u+B[1]*v],an=busHead(A[0],A[1]),dk=.2,X=BUSX,cu=hl>=12?7:hl-4.2;
+  const ob=(u,v,y,su,sv,sy,col,top,m)=>{const p=P(u,v);busBox(m||mb,p[0],y,p[1],A,B,su/2,sv/2,sy/2,col,top);};
+  const box=(u,v,su,sv,h,kind)=>{const p=P(u,v),b=addStatic(new Body({shape:'box',hw:sv/2,hl:su/2,x:p[0],z:p[1],a:an,h,kind:kind||'rail',static:true}));if(b)st.statics.push(b);};
+  const post=(u,v,h,r)=>{ob(u,v,dk+h/2,r*2,r*2,h,X.rail);const p=P(u,v),b=addStatic(new Body({shape:'circle',r:r+.05,x:p[0],z:p[1],h:dk+h,kind:'pole',static:true}));if(b)st.statics.push(b);};
+  const white=C('#eeeae0'),glass=X.glassC||(X.glassC=C('#7f98a8'));
+  ob(0,0,dk/2,2*hl,2*hw,dk,X.conc,X.concTop);ob(0,-(hw-.07),dk+.004,2*hl,.14,.012,C('#d8d4c8'));ob(0,-(hw-.42),dk+.007,2*hl-.6,.36,.014,COL.yellow);   // 연석 · 점자 블록
+  for(const u of [-cu,cu]){const wd=2*hw-.25;ob(u,.05,3.12,6.8,wd,.14,X.roof,X.roof);ob(u,.05,3.02,6.8,wd,.06,X.dark);ob(u,-(hw-.42),2.98,6.3,.12,.03,C('#fff4d8'),null,gl);
+    for(const du of [-3,3]){post(u+du,hw-.30,2.86,.07);ob(u+du,-.1,2.9,.10,wd-.5,.10,X.rail);}
+    ob(u,hw-.24,dk+1.15,6.0,.05,1.9,glass);ob(u,hw-.24,dk+2.13,6.1,.07,.06,X.rail);ob(u,hw-.24,dk+.17,6.1,.07,.06,X.rail);box(u,hw-.24,6.1,.12,dk+2.2,'bench');                 // 등 뒤 유리벽 (일반 차로 쪽)
+    ob(u,hw-.68,dk+.46,3.0,.44,.08,X.seatTop);for(const e of [-1.2,1.2])ob(u+e,hw-.62,dk+.22,.07,.34,.44,X.rail);solAdd(st,P(u,hw-.62),an,.30,1.5,dk,.55);
+    adlBusMid(st,P,A,B,u,1,hw-.02);}
+  // 바깥(일반 차로) 쪽 난간: 유리벽이 없는 곳
+  for(const [a,b] of [[-hl+.2,-cu-3.1],[-cu+3.1,cu-3.1],[cu+3.1,hl-.2]]){const L=b-a;if(L<.4)continue;const m=(a+b)/2;ob(m,hw-.12,dk+1.0,L,.06,.06,X.rail);ob(m,hw-.12,dk+.52,L,.04,.04,X.rail);const n=Math.max(1,Math.round(L/1.6));for(let k=0;k<=n;k++)ob(a+L*k/n,hw-.12,dk+.5,.05,.05,1.0,X.rail);box(m,hw-.12,L,.10,dk+1.05);}
+  // 끝: 낮아지는 바닥과 횡단보도 (길 가운데에서 바깥까지 자기 쪽 절반만 그린다)
+  const v0=-(st.G.vp),v1=hw+7.2;for(const e of [1,-1]){ob(e*(hl+.5),0,.06,1.0,2*hw-.3,.12,X.conc,X.concTop);for(let v=v0+.5;v<=v1;v+=1.0)ob(e*(hl+3.0),v,.028,3.2,.5,.012,white);}
+  // 길 가운데 노란 두 줄 (한 방향만 그린다). 실제 구역은 원래 노란 선이 있던 자리에서 모여든다
+  if(st.cl){const w=(st.D0?st.D0/2-1.2:.12),T=hl+1+(st.tap||0),Q=(u,v)=>[st.c0[0]+A[0]*u+B[0]*v,st.c0[1]+A[1]*u+B[1]*v],N=Math.ceil(2*T/2.5);for(const s of [1,-1])for(let i=0;i<N;i++){const u0=-T+2*T*i/N,u1=-T+2*T*(i+1)/N,f=u=>s*(.12+(Math.max(.12,w)-.12)*(st.tap?bus_sm(hl+1,T,Math.abs(u)):0));
+      const a=Q(u0,f(u0)),b=Q(u1,f(u1)),L=Math.hypot(b[0]-a[0],b[1]-a[1]),d=[(b[0]-a[0])/L,(b[1]-a[1])/L];busBox(mb,(a[0]+b[0])/2,.03,(a[1]+b[1])/2,d,[-d[1],d[0]],L/2+.02,.06,.006,C('#d9a514'));}}
+  const tex=busSignTex(st),mt=new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),sp=P(hl-1.0,hw-.45);post(hl-1.0,hw-.45,3.0,.05);for(const q of [0,Math.PI]){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.62),mt);m.position.set(sp[0]+Math.sin(an+q)*.07,dk+3.0,sp[1]+Math.cos(an+q)*.07);m.rotation.y=an+q;scene.add(m);st.extra=(st.extra||[]).concat(m);}
+  midDone(st,mb,gl);};}
+function midDone(st,mb,gl){try{thruMesh(mb.p,st.statics);}catch(e){console.warn('정류장 벽',e);}const m=new THREE.Mesh(mb.build(),BUS.mat);m.castShadow=true;m.receiveShadow=true;scene.add(m);st.mesh=m;if(gl.p.length){const g=new THREE.Mesh(gl.build(),BUS.glowMat);scene.add(g);st.glow=g;}adlBusMesh(st);}
+// 버스가 가운데로 옮겨 가는 구간인가 (중앙분리대 · 노란 선을 비운다)
+function midClr(L,x,z){for(const s of L)if(s&&s.mg){const dx=x-s.mg[0],dz=z-s.mg[1];if(Math.abs(dx*s.A[0]+dz*s.A[1])<s.mg[2]&&Math.abs(dx*s.B[0]+dz*s.B[1])<10)return true;}return false;}
+{const hook=()=>{if(window.GAME)Object.assign(window.GAME,{midGeo,midStation,midShift});else setTimeout(hook,200);};setTimeout(hook,0);}
+//@@MIDS_END
 //@@BUSX_BEGIN
 // ============================================================
 // 버스 마무리 (src/busx.js · tools/apply_busx.py)

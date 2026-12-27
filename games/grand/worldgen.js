@@ -2541,7 +2541,7 @@ function realParse(buf){const u8=new Uint8Array(buf),dv=new DataView(buf);
   let off=12+hl;off=(off+3)&~3;
   for(const [name,dt,len] of hd){const T=REAL_TA[dt];out[name]=new T(buf,off,len/T.BYTES_PER_ELEMENT);off=(off+len+3)&~3;}
   return out;}
-function realTileSet(ci,cj,buf,hil,ter){if(ter)tlSet(ter);if(hil)hilSet(hil);const T=realParse(buf);wdDec(T);rupCut(ci,cj,T);realClampTile(ci,cj,T);schTile(ci,cj,T);REAL.T.set(ci*1000+cj,T);wdSide(ci*1000+cj,T);}
+function realTileSet(ci,cj,buf,hil,ter){if(ter)tlSet(ter);if(hil)hilSet(hil);const T=realParse(buf);wdDec(T);rupCut(ci,cj,T);midCut(ci,cj,T);realClampTile(ci,cj,T);schTile(ci,cj,T);REAL.T.set(ci*1000+cj,T);wdSide(ci*1000+cj,T);}
 const ROOFC=['#4f7a5a','#7a5c4a','#5a6a7a','#8a8478','#6b4f4f','#8b8f93','#6b6660','#3a3d42'].map(C);
 const REAL_MC=[C('#e6e2d6'),C('#f1b51c'),C('#e9e5da'),C('#2f6fb3')];
 const _rTint=new THREE.Color(),_rCol=new THREE.Color();
@@ -2566,7 +2566,7 @@ function realCurbLamps(T,ox,oz,K,hx,hz){
     const m=Math.floor(L/SP),st=m>0?(L-(m-1)*SP)/2:L/2,cnt=m>0?m:(hash2(x1,z1,77)<L/SP?1:0);
     for(let q=0;q<cnt;q++){const t=(st+q*SP)/L,x=ax+dx*t+nx*0.75,z=az+dz*t+nz*0.75;
       if(pts.some(P=>(P[0]-x)**2+(P[1]-z)**2<MIN2))continue;
-      if(hilInT(x,z)||rclIn(x,z)||CUR.awn&&CUR.awn.some(w=>sgxInAw(w,x,z)))continue;   // 가게 차양을 뚫지 않게
+      if(midIn(x,z)||hilInT(x,z)||rclIn(x,z)||CUR.awn&&CUR.awn.some(w=>sgxInAw(w,x,z)))continue;   // 가게 차양을 뚫지 않게
       pts.push([x,z]);addLamp(x,z,Math.atan2(-nx,-nz));if(++added>70)return;}}
 }
 const WD_SP={mq:[8,1],cs:[4,1],bv:[2,1],ft:[3,0],tr:[3,0],lp:[3,0],cb:[6,0]};
@@ -2626,6 +2626,24 @@ function rupCut(ci,cj,T){if(RUP_OFF||!RUP_C.length||!rupTouch(ci,cj))return;cons
   T.rup=new Set(dead.map(q=>q[0]));}
 function rupSide(k,S){if(RUP_OFF||!RUP_C.length)return;const T=REAL.T.get(k),D=T&&T.rup;if(!D)return;const far=(x,z)=>rupGap(x,z)>2.2;
   if(S.f)S.f=S.f.filter(r=>!D.has(r[0]));if(S.s)S.s=S.s.filter(r=>far(r[1],r[2]));if(S.r)S.r=S.r.filter(r=>far(r[1],r[2]));if(S.a)S.a=S.a.filter(r=>far(r[2],r[3]));if(S.g)S.g.r=S.g.r.filter(r=>far((r[1]+r[3])/200,(r[2]+r[4])/200));for(const n of ['d','x','h'])if(S[n])S[n]=S[n].filter(r=>far(r[0],r[1]));}
+const MID_C=[[1409.19,2481.2,.07304,-.99733,41,8.4],[1352.13,3535.43,.02735,-.99963,33,10],[1454.96,1799.24,-.03487,.99939,41,9.3],[1373.6,3022.7,-.04759,.99887,41,8.4],[1591.57,1219.1,-.62031,.78435,41,11.4]];
+function midIn(x,z,m=0){for(const q of MID_C){const dx=x-q[0],dz=z-q[1];if(Math.abs(dx*q[2]+dz*q[3])<q[4]+m&&Math.abs(-dx*q[3]+dz*q[2])<q[5]+m)return true;}return false;}
+function midClip(P,nx,nz,d){const I=[],O=[],n=P.length;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],p=a[0]*nx+a[1]*nz-d,q=b[0]*nx+b[1]*nz-d;(p<=0?I:O).push(a);if(p<=0!==q<=0){const t=p/(p-q),m=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];I.push(m);O.push(m);}}return [I,O];}
+function midCut(ci,cj,T){const ox=-HALF+210*ci+105,oz=-HALF+210*cj+105,K=.01;for(const [cx,cz,ax,az,L,W] of MID_C){if(Math.abs(cx-ox)>105+L+W||Math.abs(cz-oz)>105+L+W)continue;
+    const bx=-az,bz=ax,E=[[ax,az,cx*ax+cz*az+L],[-ax,-az,-(cx*ax+cz*az)+L],[bx,bz,cx*bx+cz*bz+W],[-bx,-bz,-(cx*bx+cz*bz)+W]],rt=[],cs=[],put=(o,P)=>{for(let i=1;i+1<P.length;i++)for(const v of [P[0],P[i],P[i+1]])o.push(Math.round((v[0]-ox)/K),Math.round((v[1]-oz)/K));};
+    for(const n of ['pt','gt']){const A=T[n];if(!A||!A.length)continue;const o=[];let hit=false;for(let k=0;k+5<A.length;k+=6){let P=[[ox+A[k]*K,oz+A[k+1]*K],[ox+A[k+2]*K,oz+A[k+3]*K],[ox+A[k+4]*K,oz+A[k+5]*K]],far=false;const out=[];
+        for(const e of E)if(P.every(p=>p[0]*e[0]+p[1]*e[1]>=e[2])){far=true;break;}
+        if(!far){for(const [i,e] of E.entries()){const [I,O]=midClip(P,e[0],e[1],e[2]);if(O.length>2)out.push(O);P=I;if(P.length<3)break;
+              }if(P.length>2){hit=true;put(rt,P);for(const O of out)put(o,O);
+              if(n==='pt')for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];for(const s of [0,1]){const e=E[s];if(Math.abs(a[0]*e[0]+a[1]*e[1]-e[2])<.02&&Math.abs(b[0]*e[0]+b[1]*e[1]-e[2])<.02&&Math.hypot(b[0]-a[0],b[1]-a[1])>.05){const f=(b[0]-a[0])*(-e[1])+(b[1]-a[1])*e[0]>0?[a,b]:[b,a];cs.push(...f.flatMap(v=>[Math.round((v[0]-ox)/K),Math.round((v[1]-oz)/K)]));}}}continue;}}
+        for(let q=0;q<6;q++)o.push(A[k+q]);}
+      if(hit)T[n]=new Int16Array(o);}
+    if(rt.length){const o=new Int16Array(T.rt.length+rt.length);o.set(T.rt);o.set(rt,T.rt.length);T.rt=o;}
+    {const A=T.cs,o=[];for(let k=0;k+3<A.length;k+=4){const x=ox+(A[k]+A[k+2])/2*K-cx,z=oz+(A[k+1]+A[k+3])/2*K-cz,q=Math.hypot(A[k+2]-A[k],A[k+3]-A[k+1])*K,u=x*ax+z*az,v=x*bx+z*bz;
+        if(Math.abs(v)>W||Math.abs(u)-q/2>=L){for(let i=0;i<4;i++)o.push(A[k+i]);continue;}if(Math.abs(u)+q/2<=L)continue;   // 구간 끝에 걸친 연석은 바깥 토막만 남긴다
+        const x0=ox+A[k]*K,z0=oz+A[k+1]*K,x1=ox+A[k+2]*K,z1=oz+A[k+3]*K,u0=(x0-cx)*ax+(z0-cz)*az,u1=(x1-cx)*ax+(z1-cz)*az,s=Math.abs(u0)>Math.abs(u1)?1:0,M=Math.sign(s?u0:u1)*L,t=(M-u0)/((u1-u0)||1e-6);if(!(t>0&&t<1))continue;const m=[Math.round((x0+(x1-x0)*t-ox)/K),Math.round((z0+(z1-z0)*t-oz)/K)];if(s)o.push(A[k],A[k+1],...m);else o.push(...m,A[k+2],A[k+3]);}
+      T.cs=new Int16Array(o.concat(cs));}
+    for(const n of ['tr','ft','lp'])T[n]=rupKeep(T[n],3,i=>{const x=ox+T[n][i]*K-cx,z=oz+T[n][i+1]*K-cz;return Math.abs(x*ax+z*az)>L+.6||Math.abs(x*bx+z*bz)>W;});}}
 function realTileGen(Cq,lod){
   const T=REAL.T.get(Cq.ci*1000+Cq.cj);if(!T)return;
   const ox=(Cq.X0+Cq.X1)/2,oz=(Cq.Z0+Cq.Z1)/2,K=0.01;
