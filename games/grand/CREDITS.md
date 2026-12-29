@@ -43,7 +43,7 @@ SOFTWARE.
 
 모두 **CC0 1.0 (퍼블릭 도메인 헌정)**. 표시 의무는 없지만 고마움을 담아 적는다. 만드는 법은 `tools/build_snd.py`.
 
-- npm `game-sound-effects` 0.2.5 안의 소리(숨소리 포함): Kenney (kenney.nl), OpenGameArt 작가들, Freesound 작가들(FSD50K 의 CC0 분) — 충돌 · 발소리 · 시동 · 경적 · 사이렌 · 비 · 천둥 · 사람들 · 동물 · 총 · 먹기 · 그릇
+- npm `game-sound-effects` 0.2.5 안의 소리(숨소리 포함): Kenney (kenney.nl), OpenGameArt 작가들, Freesound 작가들(FSD50K 의 CC0 분) — 충돌 · 발소리 · 시동 · 경적 · 사이렌 · 비 · 천둥 · 사람들 · 놀라는 숨소리 · 동물 · 총 · 먹기 · 그릇
 - npm `media-cut-workbench-sounds-sfx` 0.1.0 — 타이어 · 문 · 유리 · 휴대폰
 - npm `@fastmotion/sfx` 0.7.0 (Wyzowl SFX Kit) — 짧은 효과음
 
@@ -104,3 +104,5 @@ SOFTWARE.
 - 역 자리 · 선로 모양: Overture Maps Foundation (infrastructure · transportation, OpenStreetMap 기여자 포함, ODbL)
 - 지하철 내장(photo/sub.webp · sub_lo.webp)과 열차(models/subcar.txt · photo/subcar.webp): 이 게임을 위해 코드와 Blender 로 직접 만든 것. 광고 · 가게 상표는 모두 지어낸 것
 - 콘크리트 · 낡은 금속 두 칸: ambientCG Concrete012 · Metal063 (CC0 1.0)
+- 1인칭 손 바탕 모양: MakeHuman base mesh (CC0 1.0), https://github.com/makehumancommunity/makehuman — 주름 · 색 · 소매 · 자세는 직접 만듦
+- 도쿄 시부야의 길 · 건물 모양: © OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation
