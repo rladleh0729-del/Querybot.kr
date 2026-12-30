@@ -130,8 +130,9 @@ const PTS={r:13,c:7,n:5,b:3,a:3,p:2};
 let board=null,side=1,me=1,legal=[],check=0,sel=null,busy=false,over=false,moves=[],boards=[],wins=[],passes=0;
 
 /* 엔진 일꾼 */
-const W=new Worker("worker.js?v=t20");let wid=0;const wait={};
-W.onmessage=e=>{const f=wait[e.data.id];delete wait[e.data.id];f&&f(e.data)};
+const W=new Worker("worker.js?v=t21");let wid=0;const wait={};
+let PS=null;const setStop=v=>{if(PS)Atomics.store(PS[0],PS[1],v)};
+W.onmessage=e=>{if(e.data.stop){PS=[new Int32Array(e.data.stop[0].buffer),e.data.stop[1]];return}const f=wait[e.data.id];delete wait[e.data.id];f&&f(e.data)};
 const ask=(cmd,extra)=>new Promise(r=>{const id=++wid;wait[id]=r;W.postMessage({id,cmd,board:Array.from(board),side,...extra})});
 
 function startBoard(si){const b=new Int8Array(90),s=SETUPS[si];
@@ -279,7 +280,7 @@ function setLevel(ms){level=ms;localStorage.setItem("jgw_level",ms);document.get
 /* ── 대국 진행 ── */
 async function refresh(){const r=await ask("legal");legal=r.moves;check=r.check}
 const key=()=>board.join(",")+"|"+side;
-function finish(t,res){over=true;say(t);draw();setTimeout(()=>showRes(res,t),450)}
+function finish(t,res){over=true;pstop();say(t);draw();setTimeout(()=>showRes(res,t),450)}
 function repEnd(){const k=key();if(boards.filter(x=>x===k).length<3)return false;
   if(check)finish(side===me?"상대 연속 장군 반복 · 반칙승":"연속 장군 반복 · 반칙패",side===me?"win":"lose");else finish("같은 판 3번 · 비김","draw");return true}
 function endCheck(){if(repEnd())return true;
@@ -290,37 +291,38 @@ async function apply(m){const a=Math.floor(m/90),c=m%90,cap=board[c];
   if(a!==c){board[c]=board[a];board[a]=0;passes=0}else passes++;
   moves.push(m);side=-side;boards.push(key());await refresh();await slide(m,a!==c?cap:0);
   if(check&&legal.length){const pcs=await checkers();showCheck(pcs.length?pcs:[board[c]||-side],-side)}}
-async function newGame(){me=+document.getElementById("me").value;board=startBoard(+document.getElementById("setup").value);side=1;
+async function newGame(){pstop();me=+document.getElementById("me").value;board=startBoard(+document.getElementById("setup").value);side=1;
   moves=[];boards=[key()];wins=[];passes=0;sel=null;over=false;busy=false;document.getElementById("info").innerHTML="";hideRes();document.getElementById("fx").classList.remove("show");
   await ask("clear");await refresh();draw();turn()}
 async function turn(){if(endCheck())return;
-  if(side!==me){busy=true;draw();say(`AI ${LEVELS.find(l=>l[1]===level)[0]} 수 읽기 중…`);const t0=performance.now();
+  if(side!==me){busy=true;draw();say(`AI ${LEVELS.find(l=>l[1]===level)[0]} 수 읽기 중…`);const t0=performance.now();setStop(0);
     const r=await ask("search",{ms:level}),[best,sc,dep,nodes]=r.out;let m=legal.includes(best)?best:legal[0];
     const aiw=Math.abs(sc)>29000?(sc>0?100:0):100/(1+Math.exp(-sc/200));wins.push(Math.round(aiw*10)/10);
     const man=n=>n>=1e8?(n/1e8).toFixed(1)+"억":Math.round(n/1e4).toLocaleString()+"만";
     document.getElementById("info").innerHTML=`AI 수 <b>${mvName(m)}</b> · ${Math.abs(sc)>29000?(sc>0?"외통 보임":"외통 위험"):"형세 "+(sc>=0?"+":"")+(sc/100).toFixed(1)+"졸"}<br>${dep}수 앞까지 · ${man(nodes)} 판 · ${((performance.now()-t0)/1000).toFixed(1)}초`;
     await apply(m);busy=false;if(endCheck())return}
   say((check?"장군 · ":"")+"내 차례");draw();ponder()}
-/* 내 차례에도 AI가 짧게 끊어 미리 읽어 둠(최대 60초). 내가 두면 바로 멈춤 */
+/* 내 차례에도 AI가 미리 읽어 둠(최대 60초). 여러 코어판은 끊지 않고 길게 읽다가 내가 두면 바로 멈추고(0.2초씩 끊을 때보다 약 1수 깊음), 한 코어판은 0.2초씩 */
 let pgen=0;
-async function ponder(){const g=++pgen,t0=performance.now();
+const pstop=()=>{pgen++;setStop(1)};
+async function ponder(){const g=++pgen,t0=performance.now();setStop(0);if(PS){if(!over&&board&&side===me)await ask("ponder",{ms:60000});return}
   while(g===pgen&&!over&&board&&side===me&&performance.now()-t0<60000)await ask("ponder",{ms:200})}
 async function tap(s){if(!board||busy||over||side!==me)return;
-  if(sel!==null){const m=sel*90+s;if(s!==sel&&legal.includes(m)){sel=null;busy=true;await apply(m);busy=false;turn();return}}
+  if(sel!==null){const m=sel*90+s;if(s!==sel&&legal.includes(m)){sel=null;busy=true;pstop();await apply(m);busy=false;turn();return}}
   sel=board[s]&&(board[s]>0)===(me===1)?s:null;draw()}
 async function pass(){if(!board||busy||over||side!==me)return;const k=legal.find(m=>Math.floor(m/90)===m%90);
-  if(k===undefined){say("장군 중 · 한 수 쉼 불가");return}busy=true;await apply(k);busy=false;turn()}
-async function undo(){if(busy||over||!moves.length)return;
+  if(k===undefined){say("장군 중 · 한 수 쉼 불가");return}busy=true;pstop();await apply(k);busy=false;turn()}
+async function undo(){if(busy||over||!moves.length)return;pstop();
   // 처음부터 다시 두어 되돌림(내 차례가 될 때까지 무름)
   const keep=moves.slice();do{keep.pop()}while(keep.length&&((keep.length%2===0)!==(me===1)));
   if((keep.length%2===0)!==(me===1))return;
   board=startBoard(+document.getElementById("setup").value);side=1;moves=[];boards=[key()];passes=0;wins=wins.slice(0,Math.floor(keep.length/2)+(me===1?0:0));
   for(const m of keep){const a=Math.floor(m/90),c=m%90;if(a!==c){board[c]=board[a];board[a]=0;passes=0}else passes++;moves.push(m);side=-side;boards.push(key())}
-  wins=wins.slice(0,moves.filter((_,i)=>(i%2===0)!==(me===1)).length);sel=null;document.getElementById("info").innerHTML="";await refresh();draw();say("무르기 · 내 차례")}
+  wins=wins.slice(0,moves.filter((_,i)=>(i%2===0)!==(me===1)).length);sel=null;document.getElementById("info").innerHTML="";await refresh();draw();say("무르기 · 내 차례");ponder()}
 /* ── 새 대국 전: 상차림 4개 + 편 고르고 '시작하기' ── */
 const SETUP_NAMES=["마상상마","상마마상","마상마상","상마상마"];
 let pickSi=0,pickMe=1;
-function showPick(){pgen++;pickSi=+document.getElementById("setup").value;pickMe=+document.getElementById("me").value;drawPick(true);document.getElementById("pick").classList.add("show")}
+function showPick(){pstop();pickSi=+document.getElementById("setup").value;pickMe=+document.getElementById("me").value;drawPick(true);document.getElementById("pick").classList.add("show")}
 function hidePick(){document.getElementById("pick").classList.remove("show")}
 function drawPick(first){const sg=pickMe;
   const cards=SETUPS.map((s,i)=>`<div class="pc${i===pickSi?" on":""}" onclick="pickSi=${i};drawPick()"><div class="ic">${s.map(ch=>pieceIcon(sg*(CODES.indexOf(ch)+1))).join("")}</div><b>${SETUP_NAMES[i]}</b></div>`).join("");

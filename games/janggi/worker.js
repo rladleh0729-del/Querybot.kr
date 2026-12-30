@@ -9,7 +9,7 @@ const loadWasm = f => fetch(f).then(r => r.arrayBuffer()).then(b => WebAssembly.
 
 async function loadMT() {
   if (!self.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') throw 0;
-  const mod = await WebAssembly.compile(await (await fetch('jgt.wasm?v=t19')).arrayBuffer());
+  const mod = await WebAssembly.compile(await (await fetch('jgt.wasm?v=t21')).arrayBuffer());
   const memory = new WebAssembly.Memory({ initial: 1280, maximum: 1280, shared: true });
   const X = (await WebAssembly.instantiate(mod, { env: { memory, now_ms: now } })).exports;
   X.__wasm_init_tls(X.tlsb(0));
@@ -29,6 +29,7 @@ const ready = Promise.all([
     nn = await fetch('nn1.bin?v=n1').then(r => r.arrayBuffer());   // 예비 엔진은 128 크기 · 머리 하나짜리 신경망만 읽음(nn.bin 은 192 · 머리 8개)
   }
   new Float32Array(MEM.buffer, E.nn(), nn.byteLength / 4).set(new Float32Array(nn));
+  if (mt) postMessage({ stop: [MEM, E.stopf() >> 2] });   // 화면 쪽이 미리 읽기를 바로 멈출 수 있게 자리를 알려 줌
   if (!mt || typeof Worker === 'undefined') return;
   E.search_nodes(1, 1);   // 정수판 가중치를 도우미 시작 전에 만들어 둠
   E.clear();
@@ -65,7 +66,7 @@ onmessage = async (e) => {
     B.set(board);
     postMessage({ id, moves, check: E.check(side) });
   } else if (cmd === 'search' || cmd === 'ponder') {
-    // ponder = 사람 차례에 짧게 미리 읽기(결과는 기억표에만 남김)
+    // ponder = 사람 차례에 미리 읽기(결과는 기억표에만 남김). 사람이 두면 화면 쪽이 stopf 자리에 1을 써서 멈춤
     search(side, ms, 0, board);
     postMessage({ id, out: Array.from(new Int32Array(MEM.buffer, E.out(), 5)), nt: helpers.length + 1 });
   } else if (cmd === 'm4search') {
